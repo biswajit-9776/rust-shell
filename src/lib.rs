@@ -1,31 +1,49 @@
 use std::process;
 
-pub enum  Command {
-    Echo(String, String),
-    Exit(String, i32),
-    Unknown(String)
+pub enum Command {
+    Echo(String),
+    Exit(i32),
+    Type(String),
+    Unknown(String),
 }
+static built_in_commands: [&str; 3] = ["echo", "exit", "type"];
 pub fn parse_command(s: &str) -> Result<Command, String> {
-    if s.trim() == "exit" || s.trim() == "echo" {
+    if s.trim() == "exit" || s.trim() == "echo" || s.trim() == "type" {
         Err(format!("No argument passed to command '{}'", s.trim()))
     } else if s.starts_with("echo ") {
         let args = &s[5..];
-        Ok(Command::Echo(s.to_string(), args.to_string()))
+        Ok(Command::Echo(args.to_string()))
     } else if s.starts_with("exit ") {
         let args = &s[5..];
-        Ok(Command::Exit(s.to_string(), args.trim().parse::<i32>().unwrap()))
-    } else {
+        Ok(Command::Exit(args.trim().parse::<i32>().unwrap()))
+    } else if s.starts_with("type "){
+        let args = &s[5..];
+        Ok(Command::Type(args.trim().to_string()))
+    }
+        else {
         Err(format!("{}: command not found", s.trim()))
     }
 }
 
 pub fn exceute_command(command: Command) {
     match command {
-        Command::Echo(s, args) => {print!("{}",args)},
-        Command::Exit(s, args) => {
+        Command::Echo(args) => {
+            print!("{}", args)
+        }
+        Command::Exit(args) => {
             process::exit(args);
-        },
-        Command::Unknown(s) => {println!("{}: command not found", s)}
-
+        }
+        Command::Type(s) => {
+            for cmds in built_in_commands {
+                if s.as_str() == cmds {
+                    println!("{} is a shell builtin", s);
+                    return;
+                }
+            }
+            println!("{}: not found", s)
+        }
+        Command::Unknown(s) => {
+            println!("{}: command not found", s)
+        }
     }
 }
