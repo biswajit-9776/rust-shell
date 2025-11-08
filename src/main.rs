@@ -1,20 +1,20 @@
+use shelllib::*;
 #[allow(unused_imports)]
 use std::io::{self, Write};
-use std::{process};
 
 fn main() {
     // TODO: Uncomment the code below to pass the first stage
     loop {
         print!("$ ");
         io::stdout().flush().unwrap();
-        let mut command = String::new();
-        match io::stdin().read_line(&mut command) {
+        let mut buf = String::new();
+        match io::stdin().read_line(&mut buf) {
             Ok(_) => {
-                if command.as_str().trim() == "exit 0" {
-                    process::exit(0);
+                match parse_command(&buf) {
+                    Ok(command) => {exceute_command(command)},
+                    Err(s) => println!("{}", s),
                 }
-                println!("{}: command not found", command.trim())
-            },
+            }
             Err(err) => {
                 println!("{}", err)
             }
