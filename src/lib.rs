@@ -8,7 +8,7 @@ pub enum Command {
     Type(String),
     Unknown(String),
 }
-static built_in_commands: [&str; 3] = ["echo", "exit", "type"];
+static BUILT_IN_CMDS: [&str; 3] = ["echo", "exit", "type"];
 pub fn parse_command(s: &str) -> Result<Command, String> {
     if s.trim() == "exit" || s.trim() == "echo" || s.trim() == "type" {
         Err(format!("No argument passed to command '{}'", s.trim()))
@@ -35,7 +35,7 @@ pub fn exceute_command(command: Command) {
             process::exit(args);
         }
         Command::Type(s) => {
-            for cmds in built_in_commands {
+            for cmds in BUILT_IN_CMDS {
                 if s.as_str() == cmds {
                     println!("{} is a shell builtin", s);
                     return;
