@@ -1,5 +1,6 @@
 use std::env;
 use std::fs;
+use std::os::unix::fs::PermissionsExt;
 use std::process;
 
 pub enum Command {
@@ -42,7 +43,10 @@ pub fn exceute_command(command: Command) {
                 }
             }
             for path in env::var("PATH").unwrap().split(':') {
-                if present_in_dir(path, &s) {
+                if fs::metadata(format!("{}/{}", path, s))
+                    .map(|metadata| metadata.permissions().mode() & 0o111 != 0)
+                    .unwrap_or(false)
+                {
                     println!("{} is {}/{}", s, path, s);
                     return;
                 }
@@ -52,12 +56,5 @@ pub fn exceute_command(command: Command) {
         Command::Unknown(s) => {
             println!("{}: command not found", s)
         }
-    }
-}
-
-pub fn present_in_dir(path: &str, exec: &str) -> bool {
-    match fs::metadata(format!("{}/{}", path, exec)) {
-        Ok(_) => return true,
-        Err(_) => return false,
     }
 }
