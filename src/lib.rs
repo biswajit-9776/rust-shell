@@ -1,3 +1,5 @@
+use std::env;
+use std::fs;
 use std::process;
 
 pub enum Command {
@@ -16,11 +18,10 @@ pub fn parse_command(s: &str) -> Result<Command, String> {
     } else if s.starts_with("exit ") {
         let args = &s[5..];
         Ok(Command::Exit(args.trim().parse::<i32>().unwrap()))
-    } else if s.starts_with("type "){
+    } else if s.starts_with("type ") {
         let args = &s[5..];
         Ok(Command::Type(args.trim().to_string()))
-    }
-        else {
+    } else {
         Err(format!("{}: command not found", s.trim()))
     }
 }
@@ -40,10 +41,23 @@ pub fn exceute_command(command: Command) {
                     return;
                 }
             }
+            for path in env::var("PATH").unwrap().split(':') {
+                if present_in_dir(path, &s) {
+                    println!("{} is {}/{}", s, path, s);
+                    return;
+                }
+            }
             println!("{}: not found", s)
         }
         Command::Unknown(s) => {
             println!("{}: command not found", s)
         }
+    }
+}
+
+pub fn present_in_dir(path: &str, exec: &str) -> bool {
+    match fs::metadata(format!("{}/{}", path, exec)) {
+        Ok(_) => return true,
+        Err(_) => return false,
     }
 }
