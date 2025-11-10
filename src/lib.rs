@@ -1,5 +1,7 @@
 use std::env;
+use std::fmt::format;
 use std::fs;
+use std::os;
 use std::os::unix::fs::PermissionsExt;
 use std::process;
 
@@ -7,7 +9,7 @@ pub enum Command {
     Echo(String),
     Exit(i32),
     Type(String),
-    Unknown(String),
+    External(String),
 }
 static BUILT_IN_CMDS: [&str; 3] = ["echo", "exit", "type"];
 pub fn parse_command(s: &str) -> Result<Command, String> {
@@ -23,7 +25,7 @@ pub fn parse_command(s: &str) -> Result<Command, String> {
         let args = &s[5..];
         Ok(Command::Type(args.trim().to_string()))
     } else {
-        Err(format!("{}: command not found", s.trim()))
+        Ok(Command::External(s.trim().to_string()))
     }
 }
 
@@ -53,7 +55,26 @@ pub fn exceute_command(command: Command) {
             }
             println!("{}: not found", s)
         }
-        Command::Unknown(s) => {
+        Command::External(s) => {
+            let mut input = s.as_str().split_whitespace();
+            let command = match input.next() {
+                Some(cmd) => cmd,
+                None => return,
+            };
+            let args: Vec<&str> = input.collect();
+            for path in env::split_paths(&env::var_os("PATH").unwrap_or_default()) {
+                if fs::metadata(path.join(command))
+                    .map(|metadata| metadata.permissions().mode() & 0o111 != 0)
+                    .unwrap_or(false)
+                {
+                    process::Command::new(path.join(command))
+                        .args(args)
+                        .status()
+                        .unwrap();
+                    return;
+                }
+            }
+
             println!("{}: command not found", s)
         }
     }
