@@ -1,7 +1,5 @@
 use std::env;
-use std::fmt::format;
 use std::fs;
-use std::os;
 use std::os::unix::fs::PermissionsExt;
 use std::process;
 
@@ -67,7 +65,7 @@ pub fn exceute_command(command: Command) {
                     .map(|metadata| metadata.permissions().mode() & 0o111 != 0)
                     .unwrap_or(false)
                 {
-                    process::Command::new(path.join(command))
+                    process::Command::new(command)
                         .args(args)
                         .status()
                         .unwrap();
