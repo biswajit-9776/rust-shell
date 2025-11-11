@@ -1,6 +1,5 @@
 use std::env;
 use std::fs;
-use std::os;
 use std::os::unix::fs::PermissionsExt;
 use std::process;
 
@@ -58,7 +57,8 @@ pub fn exceute_command(command: Command) {
             println!("{}: not found", s)
         }
         Command::Pwd => {
-            process::Command::new("pwd").status().unwrap();
+            let path = env::current_dir().unwrap();
+            println!("{}", path.display());
         }
         Command::External(s) => {
             let mut input = s.as_str().split_whitespace();
