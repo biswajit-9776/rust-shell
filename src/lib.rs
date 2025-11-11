@@ -1,5 +1,6 @@
 use std::env;
 use std::fs;
+use std::os;
 use std::os::unix::fs::PermissionsExt;
 use std::process;
 
@@ -7,9 +8,10 @@ pub enum Command {
     Echo(String),
     Exit(i32),
     Type(String),
+    Pwd,
     External(String),
 }
-static BUILT_IN_CMDS: [&str; 3] = ["echo", "exit", "type"];
+static BUILT_IN_CMDS: [&str; 4] = ["echo", "exit", "type", "pwd"];
 pub fn parse_command(s: &str) -> Result<Command, String> {
     if s.trim() == "exit" || s.trim() == "echo" || s.trim() == "type" {
         Err(format!("No argument passed to command '{}'", s.trim()))
@@ -22,6 +24,8 @@ pub fn parse_command(s: &str) -> Result<Command, String> {
     } else if s.starts_with("type ") {
         let args = &s[5..];
         Ok(Command::Type(args.trim().to_string()))
+    } else if s.trim() == "pwd" {
+        Ok(Command::Pwd)
     } else {
         Ok(Command::External(s.trim().to_string()))
     }
@@ -53,6 +57,9 @@ pub fn exceute_command(command: Command) {
             }
             println!("{}: not found", s)
         }
+        Command::Pwd => {
+            process::Command::new("pwd").status().unwrap();
+        }
         Command::External(s) => {
             let mut input = s.as_str().split_whitespace();
             let command = match input.next() {
@@ -65,10 +72,7 @@ pub fn exceute_command(command: Command) {
                     .map(|metadata| metadata.permissions().mode() & 0o111 != 0)
                     .unwrap_or(false)
                 {
-                    process::Command::new(command)
-                        .args(args)
-                        .status()
-                        .unwrap();
+                    process::Command::new(command).args(args).status().unwrap();
                     return;
                 }
             }
