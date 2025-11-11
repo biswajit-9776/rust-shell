@@ -7,12 +7,13 @@ pub enum Command {
     Echo(String),
     Exit(i32),
     Type(String),
+    Cd(String),
     Pwd,
     External(String),
 }
-static BUILT_IN_CMDS: [&str; 4] = ["echo", "exit", "type", "pwd"];
+static BUILT_IN_CMDS: [&str; 5] = ["echo", "exit", "type", "pwd", "cd"];
 pub fn parse_command(s: &str) -> Result<Command, String> {
-    if s.trim() == "exit" || s.trim() == "echo" || s.trim() == "type" {
+    if s.trim() == "exit" || s.trim() == "echo" || s.trim() == "type" || s.trim() == "cd" {
         Err(format!("No argument passed to command '{}'", s.trim()))
     } else if s.starts_with("echo ") {
         let args = &s[5..];
@@ -23,6 +24,9 @@ pub fn parse_command(s: &str) -> Result<Command, String> {
     } else if s.starts_with("type ") {
         let args = &s[5..];
         Ok(Command::Type(args.trim().to_string()))
+    } else if s.starts_with("cd ") {
+        let args = &s[3..];
+        Ok(Command::Cd(args.trim().to_string()))
     } else if s.trim() == "pwd" {
         Ok(Command::Pwd)
     } else {
@@ -59,6 +63,15 @@ pub fn exceute_command(command: Command) {
         Command::Pwd => {
             let path = env::current_dir().unwrap();
             println!("{}", path.display());
+        }
+        Command::Cd(args) => {
+            if args.is_empty() {
+                return;
+            }
+            match env::set_current_dir(&args) {
+                Ok(_) => return,
+                Err(_) => println!("cd: {}: No such file or directory", args),
+            }
         }
         Command::External(s) => {
             let mut input = s.as_str().split_whitespace();
