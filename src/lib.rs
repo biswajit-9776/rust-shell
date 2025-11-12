@@ -121,7 +121,7 @@ pub fn exceute_command(command: Command) {
                 new_args.push(temp);
             }
             match process::Command::new("cat").args(new_args).status() {
-                Ok(_) => println!(),
+                Ok(_) => (),
                 Err(err) => eprint!("{}", err),
             }
         }
@@ -169,7 +169,6 @@ pub fn exceute_command(command: Command) {
                     return;
                 }
             }
-
             println!("{}: command not found", s)
         }
     }
