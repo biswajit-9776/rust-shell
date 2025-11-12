@@ -1,9 +1,7 @@
-use std::env;
-use std::ffi::OsStr;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
-use std::path::PathBuf;
 use std::process;
+use std::{env, io};
 
 pub enum Command {
     Echo(String),
@@ -66,33 +64,32 @@ pub fn exceute_command(command: Command) {
             let path = env::current_dir().unwrap();
             println!("{}", path.display());
         }
-        Command::Cd(mut args) => {
-            let current_dir = env::current_dir().expect("Cannot fetch current working directory");
-            let mut paths: Vec<&std::ffi::OsStr> = current_dir.iter().collect();
-            let mut new_path = PathBuf::new();
-            if args.is_empty() {
-                return;
-            } else if args.starts_with("./"){
-                args = args.strip_prefix("./").unwrap().to_string();
-                paths.push(OsStr::new(&args));
-                for path in paths {
-                    new_path.push(path);
-                }
-            } else if args.starts_with("../") {
-                while args.starts_with("../") {
-                    args = args.strip_prefix("../").unwrap().to_string();
-                    paths.pop();
-                }
-                paths.push(OsStr::new(&args));
-                for path in paths {
-                    new_path.push(path);
-                }
+        Command::Cd(args) => {
+            if args == "~" {
+                match env::var("HOME") {
+                    Ok(path) => match env::set_current_dir(path) {
+                        Ok(_) => (),
+                        Err(err) => eprint!("{}", err),
+                    },
+                    Err(err) => {
+                        eprint!("{}", err);
+                    }
+                };
             } else {
-                new_path.push(&args);
-            }
-            match env::set_current_dir(new_path) {
-                Ok(_) => return,
-                Err(_) => println!("cd: {}: No such file or directory", args),
+                match fs::canonicalize(&args) {
+                    Ok(path) => match env::set_current_dir(path) {
+                        Ok(_) => return,
+                        Err(err) => println!("{}", err),
+                    },
+                    Err(err) => {
+                        if err.kind() == io::ErrorKind::NotFound {
+                            println!("cd: {}: No such file or directory", args);
+                        } else {
+                            eprint!("{}", err);
+                        }
+                        return;
+                    }
+                };
             }
         }
         Command::External(s) => {
