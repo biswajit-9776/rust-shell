@@ -7,17 +7,23 @@ pub enum Command {
     Echo(String),
     Exit(i32),
     Type(String),
+    Cat(String),
     Cd(String),
     Pwd,
     External(String),
 }
 static BUILT_IN_CMDS: [&str; 5] = ["echo", "exit", "type", "pwd", "cd"];
 pub fn parse_command(s: &str) -> Result<Command, String> {
-    if s.trim() == "exit" || s.trim() == "echo" || s.trim() == "type" || s.trim() == "cd" {
+    if s.trim() == "exit"
+        || s.trim() == "echo"
+        || s.trim() == "type"
+        || s.trim() == "cd"
+        || s.trim() == "cat"
+    {
         Err(format!("No argument passed to command '{}'", s.trim()))
     } else if s.starts_with("echo ") {
         let args = &s[5..];
-        Ok(Command::Echo(args.to_string()))
+        Ok(Command::Echo(args.trim().to_string()))
     } else if s.starts_with("exit ") {
         let args = &s[5..];
         Ok(Command::Exit(args.trim().parse::<i32>().unwrap()))
@@ -37,7 +43,30 @@ pub fn parse_command(s: &str) -> Result<Command, String> {
 pub fn exceute_command(command: Command) {
     match command {
         Command::Echo(args) => {
-            print!("{}", args)
+            let mut quotes = false;
+            let mut temp = String::new();
+            let mut chars = args.chars().peekable();
+            let mut new_args = Vec::new();
+            while let Some(ch) = chars.next() {
+                if ch == '\'' {
+                    quotes = !quotes;
+                } else if ch.is_whitespace() && !quotes {
+                    if !temp.is_empty() {
+                        new_args.push(temp.clone());
+                        temp.clear();
+                    }
+                    while chars.peek().map_or(false, |c| c.is_whitespace()) {
+                        chars.next();
+                    }
+                    temp.push(ch);
+                } else {
+                    temp.push(ch);
+                }
+            }
+            if !temp.is_empty() {
+                new_args.push(temp);
+            }
+            println!("{}", new_args.concat());
         }
         Command::Exit(args) => {
             process::exit(args);
@@ -63,6 +92,15 @@ pub fn exceute_command(command: Command) {
         Command::Pwd => {
             let path = env::current_dir().unwrap();
             println!("{}", path.display());
+        }
+        Command::Cat(args) => {
+            match process::Command::new("cat")
+                .args(args.split_whitespace())
+                .status()
+            {
+                Ok(_) => return,
+                Err(err) => eprint!("{}", err),
+            }
         }
         Command::Cd(args) => {
             if args == "~" {
