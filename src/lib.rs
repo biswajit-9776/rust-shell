@@ -1,3 +1,4 @@
+use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::process;
@@ -30,6 +31,9 @@ pub fn parse_command(s: &str) -> Result<Command, String> {
     } else if s.starts_with("type ") {
         let args = &s[5..];
         Ok(Command::Type(args.trim().to_string()))
+    } else if s.starts_with("cat ") {
+        let args = &s[4..];
+        Ok(Command::Cat(args.trim().to_string()))
     } else if s.starts_with("cd ") {
         let args = &s[3..];
         Ok(Command::Cd(args.trim().to_string()))
@@ -94,11 +98,30 @@ pub fn exceute_command(command: Command) {
             println!("{}", path.display());
         }
         Command::Cat(args) => {
-            match process::Command::new("cat")
-                .args(args.split_whitespace())
-                .status()
-            {
-                Ok(_) => return,
+            let mut new_args = Vec::new();
+            let mut temp = String::new();
+            let mut chars = args.chars().peekable();
+            let mut quotes = false;
+            while let Some(ch) = chars.next() {
+                if ch == '\'' {
+                    quotes = !quotes;
+                } else if ch.is_whitespace() && !quotes {
+                    if !temp.is_empty() {
+                        new_args.push(temp.clone());
+                        temp.clear();
+                    }
+                    while chars.peek().map_or(false, |c| c.is_whitespace()) {
+                        chars.next();
+                    }
+                } else {
+                    temp.push(ch);
+                }
+            }
+            if !temp.is_empty() {
+                new_args.push(temp);
+            }
+            match process::Command::new("cat").args(new_args).status() {
+                Ok(_) => println!(),
                 Err(err) => eprint!("{}", err),
             }
         }
