@@ -1,4 +1,3 @@
-use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::process;
@@ -13,7 +12,7 @@ pub enum Command {
     Pwd,
     External(String),
 }
-static BUILT_IN_CMDS: [&str; 5] = ["echo", "exit", "type", "pwd", "cd"];
+static BUILT_IN_CMDS: [&str; 6] = ["echo", "exit", "type", "cat", "pwd", "cd"];
 pub fn parse_command(s: &str) -> Result<Command, String> {
     if s.trim() == "exit"
         || s.trim() == "echo"
@@ -47,14 +46,17 @@ pub fn parse_command(s: &str) -> Result<Command, String> {
 pub fn exceute_command(command: Command) {
     match command {
         Command::Echo(args) => {
-            let mut quotes = false;
+            let mut single_quotes = false;
+            let mut double_quotes = false;
             let mut temp = String::new();
             let mut chars = args.chars().peekable();
             let mut new_args = Vec::new();
             while let Some(ch) = chars.next() {
-                if ch == '\'' {
-                    quotes = !quotes;
-                } else if ch.is_whitespace() && !quotes {
+                if ch == '"' {
+                    double_quotes = !double_quotes;
+                } else if ch == '\'' && !double_quotes {
+                    single_quotes = !single_quotes;
+                } else if ch.is_whitespace() && !single_quotes && !double_quotes {
                     if !temp.is_empty() {
                         new_args.push(temp.clone());
                         temp.clear();
@@ -102,10 +104,13 @@ pub fn exceute_command(command: Command) {
             let mut temp = String::new();
             let mut chars = args.chars().peekable();
             let mut quotes = false;
+            let mut double_quotes = false;
             while let Some(ch) = chars.next() {
-                if ch == '\'' {
+                if ch == '"' {
+                    double_quotes = !double_quotes;
+                } else if ch == '\'' && !double_quotes {
                     quotes = !quotes;
-                } else if ch.is_whitespace() && !quotes {
+                } else if ch.is_whitespace() && !quotes && !double_quotes {
                     if !temp.is_empty() {
                         new_args.push(temp.clone());
                         temp.clear();
