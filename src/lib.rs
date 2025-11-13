@@ -12,7 +12,7 @@ pub enum Command {
     Pwd,
     External(String),
 }
-static BUILT_IN_CMDS: [&str; 6] = ["echo", "exit", "type", "cat", "pwd", "cd"];
+static BUILT_IN_CMDS: [&str; 5] = ["echo", "exit", "type", "pwd", "cd"];
 pub fn parse_command(s: &str) -> Result<Command, String> {
     if s.trim() == "exit"
         || s.trim() == "echo"
