@@ -46,13 +46,22 @@ pub fn parse_command(s: &str) -> Result<Command, String> {
 pub fn exceute_command(command: Command) {
     match command {
         Command::Echo(args) => {
+            if args.ends_with('\\') {
+                eprint!("Statement cannot end with \\");
+                return;
+            }
             let mut single_quotes = false;
             let mut double_quotes = false;
             let mut temp = String::new();
             let mut chars = args.chars().peekable();
             let mut new_args = Vec::new();
             while let Some(ch) = chars.next() {
-                if ch == '"' {
+                if ch == '\\' {
+                    match chars.next() {
+                        Some(val) => temp.push(val),
+                        None => return,
+                    };
+                } else if ch == '"' {
                     double_quotes = !double_quotes;
                 } else if ch == '\'' && !double_quotes {
                     single_quotes = !single_quotes;
@@ -106,7 +115,12 @@ pub fn exceute_command(command: Command) {
             let mut quotes = false;
             let mut double_quotes = false;
             while let Some(ch) = chars.next() {
-                if ch == '"' {
+                if ch == '\\' {
+                    match chars.next() {
+                        Some(val) => temp.push(val),
+                        None => return,
+                    };
+                } else if ch == '"' {
                     double_quotes = !double_quotes;
                 } else if ch == '\'' && !double_quotes {
                     quotes = !quotes;
