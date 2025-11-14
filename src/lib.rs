@@ -68,7 +68,7 @@ pub fn exceute_command(command: Command) {
                     } else {
                         temp.push(ch);
                     }
-                } else if ch == '"' {
+                } else if ch == '"' && !single_quotes {
                     double_quotes = !double_quotes;
                 } else if ch == '\'' && !double_quotes {
                     single_quotes = !single_quotes;
@@ -134,7 +134,7 @@ pub fn exceute_command(command: Command) {
                     } else {
                         temp.push(ch);
                     }
-                } else if ch == '"' {
+                } else if ch == '"' && !single_quotes {
                     double_quotes = !double_quotes;
                 } else if ch == '\'' && !double_quotes {
                     single_quotes = !single_quotes;
