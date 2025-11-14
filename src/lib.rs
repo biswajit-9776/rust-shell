@@ -52,15 +52,22 @@ pub fn exceute_command(command: Command) {
             }
             let mut single_quotes = false;
             let mut double_quotes = false;
+            let mut escape = false;
             let mut temp = String::new();
             let mut chars = args.chars().peekable();
             let mut new_args = Vec::new();
             while let Some(ch) = chars.next() {
+                if escape {
+                    temp.push(ch);
+                    escape = false;
+                    continue;
+                }
                 if ch == '\\' {
-                    match chars.next() {
-                        Some(val) => temp.push(val),
-                        None => return,
-                    };
+                    if !single_quotes && !double_quotes {
+                        escape = true;
+                    } else {
+                        temp.push(ch);
+                    }
                 } else if ch == '"' {
                     double_quotes = !double_quotes;
                 } else if ch == '\'' && !double_quotes {
@@ -112,19 +119,26 @@ pub fn exceute_command(command: Command) {
             let mut new_args = Vec::new();
             let mut temp = String::new();
             let mut chars = args.chars().peekable();
-            let mut quotes = false;
+            let mut escape = false;
+            let mut single_quotes = false;
             let mut double_quotes = false;
             while let Some(ch) = chars.next() {
+                if escape {
+                    temp.push(ch);
+                    escape = false;
+                    continue;
+                }
                 if ch == '\\' {
-                    match chars.next() {
-                        Some(val) => temp.push(val),
-                        None => return,
-                    };
+                    if !single_quotes && !double_quotes {
+                        escape = true;
+                    } else {
+                        temp.push(ch);
+                    }
                 } else if ch == '"' {
                     double_quotes = !double_quotes;
                 } else if ch == '\'' && !double_quotes {
-                    quotes = !quotes;
-                } else if ch.is_whitespace() && !quotes && !double_quotes {
+                    single_quotes = !single_quotes;
+                } else if ch.is_whitespace() && !single_quotes && !double_quotes {
                     if !temp.is_empty() {
                         new_args.push(temp.clone());
                         temp.clear();
