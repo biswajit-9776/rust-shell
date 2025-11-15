@@ -68,6 +68,8 @@ pub fn exceute_command(command: Command) {
                             Some(val) => {
                                 if *val == '"' || *val == '\\' || *val == '$' || *val == '`' {
                                     escape = true;
+                                } else {
+                                    temp.push(ch);
                                 }
                             }
                             None => continue,
@@ -143,6 +145,8 @@ pub fn exceute_command(command: Command) {
                             Some(val) => {
                                 if *val == '"' || *val == '\\' || *val == '$' || *val == '`' {
                                     escape = true;
+                                } else {
+                                    temp.push(ch);
                                 }
                             }
                             None => continue,
