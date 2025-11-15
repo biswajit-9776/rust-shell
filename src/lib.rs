@@ -63,8 +63,17 @@ pub fn exceute_command(command: Command) {
                     continue;
                 }
                 if ch == '\\' {
-                    if !single_quotes && !double_quotes {
+                    if !single_quotes {
                         escape = true;
+                    } else if !double_quotes {
+                        match chars.peek() {
+                            Some(val) => {
+                                if *val == '"' || *val == '\\' || *val == '$' || *val == '`' {
+                                    escape = true;
+                                }
+                            }
+                            None => continue,
+                        }
                     } else {
                         temp.push(ch);
                     }
@@ -129,8 +138,17 @@ pub fn exceute_command(command: Command) {
                     continue;
                 }
                 if ch == '\\' {
-                    if !single_quotes && !double_quotes {
+                    if !single_quotes {
                         escape = true;
+                    } else if !double_quotes {
+                        match chars.peek() {
+                            Some(val) => {
+                                if *val == '"' || *val == '\\' || *val == '$' || *val == '`' {
+                                    escape = true;
+                                }
+                            }
+                            None => continue,
+                        }
                     } else {
                         temp.push(ch);
                     }
