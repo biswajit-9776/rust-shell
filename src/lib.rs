@@ -63,9 +63,7 @@ pub fn exceute_command(command: Command) {
                     continue;
                 }
                 if ch == '\\' {
-                    if !single_quotes {
-                        escape = true;
-                    } else if !double_quotes {
+                    if double_quotes {
                         match chars.peek() {
                             Some(val) => {
                                 if *val == '"' || *val == '\\' || *val == '$' || *val == '`' {
@@ -74,8 +72,10 @@ pub fn exceute_command(command: Command) {
                             }
                             None => continue,
                         }
-                    } else {
+                    } else if single_quotes {
                         temp.push(ch);
+                    } else {
+                        escape = true;
                     }
                 } else if ch == '"' && !single_quotes {
                     double_quotes = !double_quotes;
@@ -138,9 +138,7 @@ pub fn exceute_command(command: Command) {
                     continue;
                 }
                 if ch == '\\' {
-                    if !single_quotes {
-                        escape = true;
-                    } else if !double_quotes {
+                    if double_quotes {
                         match chars.peek() {
                             Some(val) => {
                                 if *val == '"' || *val == '\\' || *val == '$' || *val == '`' {
@@ -149,8 +147,10 @@ pub fn exceute_command(command: Command) {
                             }
                             None => continue,
                         }
-                    } else {
+                    } else if single_quotes {
                         temp.push(ch);
+                    } else {
+                        escape = true;
                     }
                 } else if ch == '"' && !single_quotes {
                     double_quotes = !double_quotes;
