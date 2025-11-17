@@ -261,16 +261,7 @@ pub fn exceute_command(command: Command) {
                     .map(|metadata| metadata.permissions().mode() & 0o111 != 0)
                     .unwrap_or(false)
                 {
-                    match process::Command::new(command.as_str()).args(args).status() {
-                        Ok(_) => return,
-                        Err(err) => {
-                            if err.kind() == io::ErrorKind::NotFound {
-                                println!("{}: command not found", command);
-                            } else {
-                                eprintln!("{err}")
-                            }
-                        }
-                    }
+                    process::Command::new(command.as_str()).args(args).status().unwrap();
                     return;
                 }
             }
