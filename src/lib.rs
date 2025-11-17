@@ -209,22 +209,78 @@ pub fn exceute_command(command: Command) {
             }
         }
         Command::External(s) => {
-            let mut input = s.as_str().split_whitespace();
-            let command = match input.next() {
-                Some(cmd) => cmd,
+            let mut input = s.as_str().chars();
+            let mut command = String::new();
+            let mut args = Vec::new();
+            let mut single_quotes = false;
+            let mut doule_quotes = false;
+            match input.next() {
+                Some(ch) => {
+                    if ch == '\'' {
+                        command.push(ch);
+                        single_quotes = !single_quotes;
+                        while single_quotes {
+                            match input.next() {
+                                Some('\'') => {
+                                    single_quotes = !single_quotes;
+                                    command.push(ch);
+                                }
+                                Some(ch) => command.push(ch),
+                                None => break,
+                            }
+                        }
+                    } else if ch == '"' {
+                        command.push(ch);
+                        doule_quotes = !doule_quotes;
+                        while doule_quotes {
+                            match input.next() {
+                                Some('"') => {
+                                    doule_quotes = !doule_quotes;
+                                    command.push(ch);
+                                },
+                                Some(ch) => command.push(ch),
+                                None => break,
+                            }
+                        }
+                    } else {
+                        command.push(ch);
+                        while let Some(ch) = input.next() {
+                            if ch == ' ' {
+                                break;
+                            }
+                            command.push(ch);
+                        }
+                        let mut temp = String::new();
+                        while let Some(ch) = input.next() {
+                            if ch == ' ' {
+                                args.push(temp.clone());
+                                temp.clear();
+                            } else {
+                            }
+                        }
+                    }
+                }
                 None => return,
-            };
-            let args: Vec<&str> = input.collect();
+            }
             for path in env::split_paths(&env::var_os("PATH").unwrap_or_default()) {
-                if fs::metadata(path.join(command))
+                if fs::metadata(path.join(command.as_str()))
                     .map(|metadata| metadata.permissions().mode() & 0o111 != 0)
                     .unwrap_or(false)
                 {
-                    process::Command::new(command).args(args).status().unwrap();
+                    match process::Command::new(command.as_str()).args(args).status() {
+                        Ok(_) => return,
+                        Err(err) => {
+                            if err.kind() == io::ErrorKind::NotFound {
+                                println!("{}: command not found", command);
+                            } else {
+                                eprintln!("{err}")
+                            }
+                        }
+                    }
                     return;
                 }
             }
-            println!("{}: command not found", s)
+            println!("{}: command not found", command)
         }
     }
 }
