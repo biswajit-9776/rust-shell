@@ -213,31 +213,23 @@ pub fn exceute_command(command: Command) {
             let mut command = String::new();
             let mut args = Vec::new();
             let mut single_quotes = false;
-            let mut doule_quotes = false;
+            let mut double_quotes = false;
             match input.next() {
                 Some(ch) => {
                     if ch == '\'' {
-                        command.push(ch);
                         single_quotes = !single_quotes;
                         while single_quotes {
                             match input.next() {
-                                Some('\'') => {
-                                    single_quotes = !single_quotes;
-                                    command.push(ch);
-                                }
+                                Some('\'') => single_quotes = !single_quotes,
                                 Some(ch) => command.push(ch),
                                 None => break,
                             }
                         }
                     } else if ch == '"' {
-                        command.push(ch);
-                        doule_quotes = !doule_quotes;
-                        while doule_quotes {
+                        double_quotes = !double_quotes;
+                        while double_quotes {
                             match input.next() {
-                                Some('"') => {
-                                    doule_quotes = !doule_quotes;
-                                    command.push(ch);
-                                },
+                                Some('"') => double_quotes = !double_quotes,
                                 Some(ch) => command.push(ch),
                                 None => break,
                             }
@@ -253,8 +245,10 @@ pub fn exceute_command(command: Command) {
                         let mut temp = String::new();
                         while let Some(ch) = input.next() {
                             if ch == ' ' {
-                                args.push(temp.clone());
-                                temp.clear();
+                                if !temp.is_empty() {
+                                    args.push(temp.clone());
+                                    temp.clear();
+                                }
                             } else {
                             }
                         }
