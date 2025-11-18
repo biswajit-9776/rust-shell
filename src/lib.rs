@@ -242,27 +242,34 @@ pub fn exceute_command(command: Command) {
                             }
                             command.push(ch);
                         }
-                        let mut temp = String::new();
-                        while let Some(ch) = input.next() {
-                            if ch == ' ' {
-                                if !temp.is_empty() {
-                                    args.push(temp.clone());
-                                    temp.clear();
-                                }
-                            } else {
-                                temp.push(ch);
-                            }
-                        }
                     }
                 }
                 None => return,
+            }
+            let mut temp = String::new();
+            while let Some(ch) = input.next() {
+                if ch == ' ' {
+                    if !temp.is_empty() {
+                        args.push(temp.clone());
+                        temp.clear();
+                    }
+                } else {
+                    temp.push(ch);
+                }
+            }
+            if !temp.is_empty() {
+                args.push(temp.clone());
+                temp.clear();
             }
             for path in env::split_paths(&env::var_os("PATH").unwrap_or_default()) {
                 if fs::metadata(path.join(command.as_str()))
                     .map(|metadata| metadata.permissions().mode() & 0o111 != 0)
                     .unwrap_or(false)
                 {
-                    process::Command::new(command.as_str()).args(args).status().unwrap();
+                    process::Command::new(command.as_str())
+                        .args(args)
+                        .status()
+                        .unwrap();
                     return;
                 }
             }
