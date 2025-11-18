@@ -250,6 +250,7 @@ pub fn exceute_command(command: Command) {
                                     temp.clear();
                                 }
                             } else {
+                                temp.push(ch);
                             }
                         }
                     }
@@ -261,7 +262,7 @@ pub fn exceute_command(command: Command) {
                     .map(|metadata| metadata.permissions().mode() & 0o111 != 0)
                     .unwrap_or(false)
                 {
-                    process::Command::new(path.join(command.as_str())).args(args).status().unwrap();
+                    process::Command::new(command.as_str()).args(args).status().unwrap();
                     return;
                 }
             }
