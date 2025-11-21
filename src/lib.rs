@@ -43,6 +43,77 @@ pub fn parse_command(s: &str) -> Result<Command, String> {
     }
 }
 
+pub fn parse_input(args: String) -> Vec<String> {
+    let mut single_quotes = false;
+    let mut double_quotes = false;
+    let mut escape = false;
+    let mut temp = String::new();
+    let mut chars = args.chars().peekable();
+    let mut new_args = Vec::new();
+    while let Some(ch) = chars.next() {
+        if escape {
+            temp.push(ch);
+            escape = false;
+            continue;
+        }
+        if ch == '\\' {
+            if double_quotes {
+                match chars.peek() {
+                    Some(val) => {
+                        if *val == '"' || *val == '\\' || *val == '$' || *val == '`' {
+                            escape = true;
+                        } else {
+                            temp.push(ch);
+                        }
+                    }
+                    None => continue,
+                }
+            } else if single_quotes {
+                temp.push(ch);
+            } else {
+                escape = true;
+            }
+        } else if ch == '"' && !single_quotes {
+            double_quotes = !double_quotes;
+        } else if ch == '\'' && !double_quotes {
+            single_quotes = !single_quotes;
+        } else if ch.is_whitespace() && !single_quotes && !double_quotes {
+            if !temp.is_empty() {
+                new_args.push(temp.clone());
+                temp.clear();
+            }
+        } else {
+            temp.push(ch);
+        }
+    }
+    if !temp.is_empty() {
+        new_args.push(temp.clone());
+    }
+    new_args
+}
+
+pub fn redirect(args: Vec<String>) -> (Vec<String>, Option<String>) {
+    let mut output_file = None;
+
+    let mut redirect_output: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i < args.len() {
+        if args[i] == ">" || args[i] == "1>" {
+            if i + 1 < args.len() {
+                let file = args[i + 1].clone();
+                if !redirect_output.is_empty() {
+                    output_file = Some(file);
+                }
+            }
+            i += 2;
+        } else {
+            redirect_output.push(args[i].clone());
+            i += 1;
+        }
+    }
+
+    (redirect_output, output_file)
+}
 pub fn exceute_command(command: Command) {
     match command {
         Command::Echo(args) => {
@@ -50,56 +121,14 @@ pub fn exceute_command(command: Command) {
                 eprint!("Statement cannot end with \\");
                 return;
             }
-            let mut single_quotes = false;
-            let mut double_quotes = false;
-            let mut escape = false;
-            let mut temp = String::new();
-            let mut chars = args.chars().peekable();
-            let mut new_args = Vec::new();
-            while let Some(ch) = chars.next() {
-                if escape {
-                    temp.push(ch);
-                    escape = false;
-                    continue;
-                }
-                if ch == '\\' {
-                    if double_quotes {
-                        match chars.peek() {
-                            Some(val) => {
-                                if *val == '"' || *val == '\\' || *val == '$' || *val == '`' {
-                                    escape = true;
-                                } else {
-                                    temp.push(ch);
-                                }
-                            }
-                            None => continue,
-                        }
-                    } else if single_quotes {
-                        temp.push(ch);
-                    } else {
-                        escape = true;
-                    }
-                } else if ch == '"' && !single_quotes {
-                    double_quotes = !double_quotes;
-                } else if ch == '\'' && !double_quotes {
-                    single_quotes = !single_quotes;
-                } else if ch.is_whitespace() && !single_quotes && !double_quotes {
-                    if !temp.is_empty() {
-                        new_args.push(temp.clone());
-                        temp.clear();
-                    }
-                    while chars.peek().map_or(false, |c| c.is_whitespace()) {
-                        chars.next();
-                    }
-                    temp.push(ch);
-                } else {
-                    temp.push(ch);
-                }
+            let new_args = parse_input(args);
+            let (output, file) = redirect(new_args);
+            let output_text = output.join(" ");
+            if let Some(file) = file {
+                fs::write(file, output_text.clone()).expect("Cannot write to the input file");
+            } else {
+                println!("{}", output_text);
             }
-            if !temp.is_empty() {
-                new_args.push(temp);
-            }
-            println!("{}", new_args.concat());
         }
         Command::Exit(args) => {
             process::exit(args);
@@ -127,56 +156,11 @@ pub fn exceute_command(command: Command) {
             println!("{}", path.display());
         }
         Command::Cat(args) => {
-            let mut new_args = Vec::new();
-            let mut temp = String::new();
-            let mut chars = args.chars().peekable();
-            let mut escape = false;
-            let mut single_quotes = false;
-            let mut double_quotes = false;
-            while let Some(ch) = chars.next() {
-                if escape {
-                    temp.push(ch);
-                    escape = false;
-                    continue;
-                }
-                if ch == '\\' {
-                    if double_quotes {
-                        match chars.peek() {
-                            Some(val) => {
-                                if *val == '"' || *val == '\\' || *val == '$' || *val == '`' {
-                                    escape = true;
-                                } else {
-                                    temp.push(ch);
-                                }
-                            }
-                            None => continue,
-                        }
-                    } else if single_quotes {
-                        temp.push(ch);
-                    } else {
-                        escape = true;
-                    }
-                } else if ch == '"' && !single_quotes {
-                    double_quotes = !double_quotes;
-                } else if ch == '\'' && !double_quotes {
-                    single_quotes = !single_quotes;
-                } else if ch.is_whitespace() && !single_quotes && !double_quotes {
-                    if !temp.is_empty() {
-                        new_args.push(temp.clone());
-                        temp.clear();
-                    }
-                    while chars.peek().map_or(false, |c| c.is_whitespace()) {
-                        chars.next();
-                    }
-                } else {
-                    temp.push(ch);
-                }
-            }
-            if !temp.is_empty() {
-                new_args.push(temp);
-            }
+            let new_args = parse_input(args);
             match process::Command::new("cat").args(new_args).status() {
-                Ok(_) => (),
+                Ok(_) => {
+                    println!();
+                }
                 Err(err) => eprint!("{}", err),
             }
         }
