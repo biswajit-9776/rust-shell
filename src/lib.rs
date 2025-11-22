@@ -8,7 +8,7 @@ use std::{env, io};
 
 pub enum Command {
     Echo(String),
-    Exit(i32),
+    Exit(),
     Type(String),
     Cat(String),
     Cd(String),
@@ -17,19 +17,13 @@ pub enum Command {
 }
 static BUILT_IN_CMDS: [&str; 5] = ["echo", "exit", "type", "pwd", "cd"];
 pub fn parse_command(s: &str) -> Result<Command, String> {
-    if s.trim() == "exit"
-        || s.trim() == "echo"
-        || s.trim() == "type"
-        || s.trim() == "cd"
-        || s.trim() == "cat"
-    {
+    if s.trim() == "echo" || s.trim() == "type" || s.trim() == "cd" || s.trim() == "cat" {
         Err(format!("No argument passed to command '{}'", s.trim()))
     } else if s.starts_with("echo ") {
         let args = &s[5..];
         Ok(Command::Echo(args.trim().to_string()))
-    } else if s.starts_with("exit ") {
-        let args = &s[5..];
-        Ok(Command::Exit(args.trim().parse::<i32>().unwrap()))
+    } else if s.starts_with("exit") {
+        Ok(Command::Exit())
     } else if s.starts_with("type ") {
         let args = &s[5..];
         Ok(Command::Type(args.trim().to_string()))
@@ -141,8 +135,8 @@ pub fn exceute_command(command: Command) {
                 println!("{}", output_text);
             }
         }
-        Command::Exit(args) => {
-            process::exit(args);
+        Command::Exit() => {
+            process::exit(0);
         }
         Command::Type(s) => {
             for cmds in BUILT_IN_CMDS {
