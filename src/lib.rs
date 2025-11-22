@@ -168,7 +168,7 @@ pub fn exceute_command(command: Command) {
                 }
                 None => match process::Command::new("cat").args(file_path).status() {
                     Ok(_) => {
-                        println!();
+                        // println!();
                     }
                     Err(err) => eprint!("{}", err),
                 },
