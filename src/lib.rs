@@ -127,13 +127,13 @@ pub fn exceute_command(command: Command) {
             let new_args = parse_input(args);
             let (output, redirect) = redirect(new_args);
             let mut output_text = output.join(" ");
-            if let Some(ch) = output_text.pop() {
-                if ch != '\n' {
-                    output_text.push(ch);
-                    output_text.push('\n');
-                }
-            }
             if let Some(path) = redirect {
+                if let Some(ch) = output_text.pop() {
+                    if ch != '\n' {
+                        output_text.push(ch);
+                        output_text.push('\n');
+                    }
+                }
                 let mut file = fs::File::create(path).unwrap();
                 file.write(output_text.clone().as_bytes())
                     .expect("Cannot write to the input file");
