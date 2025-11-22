@@ -125,7 +125,13 @@ pub fn exceute_command(command: Command) {
             }
             let new_args = parse_input(args);
             let (output, redirect) = redirect(new_args);
-            let output_text = output.join(" ");
+            let mut output_text = output.join(" ");
+            if let Some(ch) = output_text.pop(){
+                if ch != '\n' {
+                    output_text.push(ch);
+                    output_text.push('\n');
+                }
+            }
             if let Some(path) = redirect {
                 let mut file = fs::File::create(path).unwrap();
                 file.write(output_text.clone().as_bytes())
@@ -177,7 +183,6 @@ pub fn exceute_command(command: Command) {
                 }
                 None => match process::Command::new("cat").args(cmd_args).status() {
                     Ok(_) => {
-                        println!();
                     }
                     Err(err) => eprint!("{}", err),
                 },
@@ -225,8 +230,8 @@ pub fn exceute_command(command: Command) {
             match file {
                 Some(file_name) => {
                     let mut output = process::Command::new(command).args(args).output().unwrap();
-                    if output.stdout.last() == Some(&b'\n') {
-                        output.stdout.pop();
+                    if output.stdout.last() != Some(&b'\n') {
+                        output.stdout.push(b'\n');
                     }
                     fs::write(file_name, output.stdout).unwrap();
                 }
