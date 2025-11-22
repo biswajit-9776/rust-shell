@@ -165,7 +165,6 @@ pub fn exceute_command(command: Command) {
             for file in &cmd_args {
                 if !Path::new(file).exists() {
                     println!("cat: {}: No such file or directory", file);
-                    return;
                 }
             }
             match redirect {
@@ -174,9 +173,6 @@ pub fn exceute_command(command: Command) {
                         .args(cmd_args)
                         .output()
                         .unwrap();
-                    if output.stdout.last() != Some(&b'\n') {
-                        output.stdout.push(b'\n');
-                    }
                     fs::write(file_path, output.stdout).unwrap();
                 }
                 None => match process::Command::new("cat").args(cmd_args).status() {
