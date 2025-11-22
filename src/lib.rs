@@ -193,71 +193,37 @@ pub fn exceute_command(command: Command) {
             }
         }
         Command::External(s) => {
-            let mut input = s.as_str().chars();
+            let mut chars = s.chars();
             let mut command = String::new();
-            let mut args = Vec::new();
-            let mut single_quotes = false;
-            let mut double_quotes = false;
-            match input.next() {
-                Some(ch) => {
-                    if ch == '\'' {
-                        single_quotes = !single_quotes;
-                        while single_quotes {
-                            match input.next() {
-                                Some('\'') => single_quotes = !single_quotes,
-                                Some(ch) => command.push(ch),
-                                None => break,
-                            }
-                        }
-                    } else if ch == '"' {
-                        double_quotes = !double_quotes;
-                        while double_quotes {
-                            match input.next() {
-                                Some('"') => double_quotes = !double_quotes,
-                                Some(ch) => command.push(ch),
-                                None => break,
-                            }
-                        }
-                    } else {
-                        command.push(ch);
-                        while let Some(ch) = input.next() {
-                            if ch == ' ' {
-                                break;
-                            }
-                            command.push(ch);
-                        }
-                    }
-                }
-                None => return,
-            }
-            let mut temp = String::new();
-            while let Some(ch) = input.next() {
+            while let Some(ch) = chars.next() {
                 if ch == ' ' {
-                    if !temp.is_empty() {
-                        args.push(temp.clone());
-                        temp.clear();
+                    break;
+                }
+                command.push(ch);
+            }
+            let args = parse_input(s[command.len()..].to_string());
+            let (args, file) = redirect(args);
+            match file {
+                Some(file_name) => {
+                    let output = process::Command::new(command).args(args).output().unwrap();
+                    fs::write(file_name, output.stdout).unwrap();
+                }
+                None => {
+                    for path in env::split_paths(&env::var_os("PATH").unwrap_or_default()) {
+                        if fs::metadata(path.join(command.as_str()))
+                            .map(|metadata| metadata.permissions().mode() & 0o111 != 0)
+                            .unwrap_or(false)
+                        {
+                            process::Command::new(command.as_str())
+                                .args(args)
+                                .status()
+                                .unwrap();
+                            return;
+                        }
                     }
-                } else {
-                    temp.push(ch);
+                    println!("{}: command not found", command)
                 }
             }
-            if !temp.is_empty() {
-                args.push(temp.clone());
-                temp.clear();
-            }
-            for path in env::split_paths(&env::var_os("PATH").unwrap_or_default()) {
-                if fs::metadata(path.join(command.as_str()))
-                    .map(|metadata| metadata.permissions().mode() & 0o111 != 0)
-                    .unwrap_or(false)
-                {
-                    process::Command::new(command.as_str())
-                        .args(args)
-                        .status()
-                        .unwrap();
-                    return;
-                }
-            }
-            println!("{}: command not found", command)
         }
     }
 }
