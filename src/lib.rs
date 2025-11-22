@@ -1,6 +1,7 @@
-use std::fs::{self};
+use std::fs::{self, File};
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
 use std::process::{self};
 use std::{env, io};
 
@@ -127,7 +128,8 @@ pub fn exceute_command(command: Command) {
             let output_text = output.join(" ");
             if let Some(path) = redirect {
                 let mut file = fs::File::create(path).unwrap();
-                file.write(output_text.clone().as_bytes()).expect("Cannot write to the input file");
+                file.write(output_text.clone().as_bytes())
+                    .expect("Cannot write to the input file");
             } else {
                 println!("{}", output_text);
             }
@@ -160,12 +162,21 @@ pub fn exceute_command(command: Command) {
         Command::Cat(args) => {
             let new_args = parse_input(args);
             let (cmd_args, redirect) = redirect(new_args);
+            for file in &cmd_args {
+                if !Path::new(file).exists() {
+                    println!("cat: {}: No such file or directory", file);
+                    return;
+                }
+            }
             match redirect {
                 Some(file_path) => {
-                    let output = process::Command::new("cat")
+                    let mut output = process::Command::new("cat")
                         .args(cmd_args)
                         .output()
                         .unwrap();
+                    if output.stdout.last() != Some(&b'\n') {
+                        output.stdout.push(b'\n');
+                    }
                     fs::write(file_path, output.stdout).unwrap();
                 }
                 None => match process::Command::new("cat").args(cmd_args).status() {
@@ -218,8 +229,8 @@ pub fn exceute_command(command: Command) {
             match file {
                 Some(file_name) => {
                     let mut output = process::Command::new(command).args(args).output().unwrap();
-                    if output.stdout.last() == Some(&b'\n') {
-                        output.stdout.pop();
+                    if output.stdout.last() != Some(&b'\n') {
+                        output.stdout.push(b'\n');
                     }
                     fs::write(file_name, output.stdout).unwrap();
                 }
