@@ -157,11 +157,19 @@ pub fn exceute_command(command: Command) {
         }
         Command::Cat(args) => {
             let new_args = parse_input(args);
-            match process::Command::new("cat").args(new_args).status() {
-                Ok(_) => {
-                    println!();
+            let (file_path, file) = redirect(new_args);
+            match file {
+                Some(file_name) => {
+                    let output = process::Command::new("cat")
+                        .args(file_path)
+                        .output()
+                        .unwrap();
+                    fs::write(file_name, output.stdout).unwrap();
                 }
-                Err(err) => eprint!("{}", err),
+                None => match process::Command::new("cat").args(file_path).status() {
+                    Ok(_) => (),
+                    Err(err) => eprint!("{}", err),
+                },
             }
         }
         Command::Cd(args) => {
