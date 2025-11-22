@@ -1,6 +1,7 @@
-use std::fs;
+use std::fs::{self};
+use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
-use std::process;
+use std::process::{self};
 use std::{env, io};
 
 pub enum Command {
@@ -122,10 +123,11 @@ pub fn exceute_command(command: Command) {
                 return;
             }
             let new_args = parse_input(args);
-            let (output, file) = redirect(new_args);
+            let (output, redirect) = redirect(new_args);
             let output_text = output.join(" ");
-            if let Some(file) = file {
-                fs::write(file, output_text.clone()).expect("Cannot write to the input file");
+            if let Some(path) = redirect {
+                let mut file = fs::File::create(path).unwrap();
+                file.write(output_text.clone().as_bytes()).expect("Cannot write to the input file");
             } else {
                 println!("{}", output_text);
             }
@@ -157,18 +159,18 @@ pub fn exceute_command(command: Command) {
         }
         Command::Cat(args) => {
             let new_args = parse_input(args);
-            let (file_path, file) = redirect(new_args);
-            match file {
-                Some(file_name) => {
+            let (cmd_args, redirect) = redirect(new_args);
+            match redirect {
+                Some(file_path) => {
                     let output = process::Command::new("cat")
-                        .args(file_path)
+                        .args(cmd_args)
                         .output()
                         .unwrap();
-                    fs::write(file_name, output.stdout).unwrap();
+                    fs::write(file_path, output.stdout).unwrap();
                 }
-                None => match process::Command::new("cat").args(file_path).status() {
+                None => match process::Command::new("cat").args(cmd_args).status() {
                     Ok(_) => {
-                        // println!();
+                        println!();
                     }
                     Err(err) => eprint!("{}", err),
                 },
@@ -215,7 +217,10 @@ pub fn exceute_command(command: Command) {
             let (args, file) = redirect(args);
             match file {
                 Some(file_name) => {
-                    let output = process::Command::new(command).args(args).output().unwrap();
+                    let mut output = process::Command::new(command).args(args).output().unwrap();
+                    if output.stdout.last() == Some(&b'\n') {
+                        output.stdout.pop();
+                    }
                     fs::write(file_name, output.stdout).unwrap();
                 }
                 None => {
