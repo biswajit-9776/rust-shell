@@ -229,8 +229,8 @@ pub fn exceute_command(command: Command) {
             match file {
                 Some(file_name) => {
                     let mut output = process::Command::new(command).args(args).output().unwrap();
-                    if output.stdout.last() != Some(&b'\n') {
-                        output.stdout.push(b'\n');
+                    if output.stdout.last() == Some(&b'\n') {
+                        output.stdout.pop();
                     }
                     fs::write(file_name, output.stdout).unwrap();
                 }
