@@ -1,5 +1,6 @@
 use std::fs::{self, File};
 use std::io::Write;
+use std::mem::swap;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::{self};
@@ -126,7 +127,7 @@ pub fn exceute_command(command: Command) {
             let new_args = parse_input(args);
             let (output, redirect) = redirect(new_args);
             let mut output_text = output.join(" ");
-            if let Some(ch) = output_text.pop(){
+            if let Some(ch) = output_text.pop() {
                 if ch != '\n' {
                     output_text.push(ch);
                     output_text.push('\n');
@@ -182,8 +183,7 @@ pub fn exceute_command(command: Command) {
                     fs::write(file_path, output.stdout).unwrap();
                 }
                 None => match process::Command::new("cat").args(cmd_args).status() {
-                    Ok(_) => {
-                    }
+                    Ok(_) => {}
                     Err(err) => eprint!("{}", err),
                 },
             }
@@ -217,16 +217,9 @@ pub fn exceute_command(command: Command) {
             }
         }
         Command::External(s) => {
-            let mut chars = s.chars();
-            let mut command = String::new();
-            while let Some(ch) = chars.next() {
-                if ch == ' ' {
-                    break;
-                }
-                command.push(ch);
-            }
-            let args = parse_input(s[command.len()..].to_string());
-            let (args, file) = redirect(args);
+            let mut input = parse_input(s);
+            let command = input.remove(0);
+            let (args, file) = redirect(input);
             match file {
                 Some(file_name) => {
                     let mut output = process::Command::new(command).args(args).output().unwrap();
