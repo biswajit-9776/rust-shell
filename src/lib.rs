@@ -282,7 +282,7 @@ pub fn exceute_command(command: Command) {
                                 if output.stderr.is_empty() {
                                     fs::write(file_path, output.stdout).unwrap();
                                 } else {
-                                    println!("{}: {}: No such file or directory", command, args[0]);
+                                    println!("{}: {}: No such file or directory", command, parsed_input.args[0]);
                                 }
                             }
                             Err(err) => {
@@ -295,17 +295,14 @@ pub fn exceute_command(command: Command) {
                     }
                     Redirect::Stderr(file_path) => {
                         match process::Command::new(&command).args(&args).output() {
-                            Ok(mut output) => {
+                            Ok(output) => {
                                 if output.stderr.is_empty() {
                                     print!("{}", String::from_utf8_lossy(&output.stdout));
                                 } else {
-                                    if output.stdout.last() != Some(&b'\n') {
-                                        output.stdout.push(b'\n');
-                                    }
                                     fs::write(
                                         file_path,
                                         format!(
-                                            "{}: {}: No such file or directory",
+                                            "{}: {}: No such file or directory\n",
                                             command, parsed_input.args[0]
                                         ),
                                     )
