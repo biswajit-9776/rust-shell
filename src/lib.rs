@@ -160,7 +160,7 @@ pub fn exceute_command(command: Command) {
                             .expect("Cannot write to the input file");
                     }
                     Redirect::Stderr(file_path) => {
-                        println!("{}", output_text);
+                        print!("{}", output_text);
                     }
                 }
             } else {
