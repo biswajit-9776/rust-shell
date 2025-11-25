@@ -1,6 +1,6 @@
 use std::fs::{self};
 use std::io::Write;
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::{FileExt, PermissionsExt};
 use std::path::Path;
 use std::process::{self};
 use std::{env, io};
@@ -160,6 +160,7 @@ pub fn exceute_command(command: Command) {
                             .expect("Cannot write to the input file");
                     }
                     Redirect::Stderr(file_path) => {
+                        fs::File::create(file_path).unwrap();
                         print!("{}", output_text);
                     }
                 }
