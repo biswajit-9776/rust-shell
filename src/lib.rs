@@ -119,7 +119,7 @@ pub fn redirect(command: String, args: Vec<String>) -> (Vec<String>, Option<Redi
             i += 1;
         }
     }
-    if command != "echo" || command != "ls" || command != "cat" {
+    if command != "echo" && command != "ls" && command != "cat" {
         output_file = None;
     }
     (redirect_output, output_file)
