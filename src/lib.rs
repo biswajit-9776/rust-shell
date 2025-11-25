@@ -199,7 +199,7 @@ pub fn exceute_command(command: Command) {
             let cmd_args: Vec<String> = parsed_input
                 .flags
                 .into_iter()
-                .chain(parsed_input.args)
+                .chain(parsed_input.args.clone())
                 .collect();
 
             match redirect {
@@ -210,7 +210,7 @@ pub fn exceute_command(command: Command) {
                         .unwrap();
                     match path {
                         Redirect::Stdout(file_path) => {
-                            for file in &cmd_args {
+                            for file in &parsed_input.args {
                                 if !Path::new(file).exists() {
                                     println!("cat: {}: No such file or directory", file);
                                 }
@@ -223,7 +223,7 @@ pub fn exceute_command(command: Command) {
                                 if !Path::new(file).exists() {
                                     fs::write(
                                         &file_path,
-                                        format!("cat: {}: No such file or directory", file),
+                                        format!("cat: {}: No such file or directory\n", file),
                                     )
                                     .unwrap();
                                 } else {
