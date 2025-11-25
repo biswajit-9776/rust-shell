@@ -15,6 +15,12 @@ pub enum Command {
     External(String),
 }
 
+pub struct Args {
+    flags: Vec<String>,
+    args: Vec<String>,
+    redirect: Option<Redirect>,
+    target: String,
+}
 pub enum Redirect {
     Stdout(String),
     Stderr(String),
@@ -93,36 +99,42 @@ pub fn parse_input(args: String) -> Vec<String> {
     new_args
 }
 
-pub fn redirect(command: String, args: Vec<String>) -> (Vec<String>, Option<Redirect>) {
-
+pub fn redirect(command: String, args: Vec<String>) -> (Args, Option<Redirect>) {
     let mut output_file = None;
-
-    let mut redirect_output: Vec<String> = Vec::new();
+    let mut parsed_input = Args {
+        flags: Vec::new(),
+        args: Vec::new(),
+        redirect: None,
+        target: String::new(),
+    };
     let mut i = 0;
     while i < args.len() {
         if args[i] == ">" || args[i] == "1>" {
             if i + 1 < args.len() {
                 let file = args[i + 1].clone();
-                if !redirect_output.is_empty() {
+                if !parsed_input.args.is_empty() {
                     output_file = Some(Redirect::Stdout(file));
                 }
             }
             i += 2;
         } else if args[i] == "2>" {
             let file = args[i + 1].clone();
-            if !redirect_output.is_empty() {
+            if !parsed_input.args.is_empty() {
                 output_file = Some(Redirect::Stderr(file));
             }
             i += 2;
+        } else if args[i].starts_with("-") {
+            parsed_input.flags.push(args[i].clone());
+            i += 1;
         } else {
-            redirect_output.push(args[i].clone());
+            parsed_input.args.push(args[i].clone());
             i += 1;
         }
     }
     if command != "echo" && command != "ls" && command != "cat" {
         output_file = None;
     }
-    (redirect_output, output_file)
+    (parsed_input, output_file)
 }
 pub fn exceute_command(command: Command) {
     match command {
@@ -132,8 +144,8 @@ pub fn exceute_command(command: Command) {
                 return;
             }
             let new_args = parse_input(args);
-            let (output, redirect) = redirect(String::from("echo"), new_args);
-            let mut output_text = output.join(" ");
+            let (parsed_input, redirect) = redirect(String::from("echo"), new_args);
+            let mut output_text = parsed_input.args.join(" ");
             if let Some(path) = redirect {
                 if let Some(ch) = output_text.pop() {
                     if ch != '\n' {
@@ -149,7 +161,7 @@ pub fn exceute_command(command: Command) {
                     }
                     Redirect::Stderr(file_path) => {
                         println!("{}", output_text);
-                    },
+                    }
                 }
             } else {
                 println!("{}", output_text);
@@ -182,7 +194,12 @@ pub fn exceute_command(command: Command) {
         }
         Command::Cat(args) => {
             let new_args = parse_input(args);
-            let (cmd_args, redirect) = redirect(String::from("cat"), new_args);
+            let (parsed_input, redirect) = redirect(String::from("cat"), new_args);
+            let cmd_args: Vec<String> = parsed_input
+                .flags
+                .into_iter()
+                .chain(parsed_input.args)
+                .collect();
 
             match redirect {
                 Some(path) => {
@@ -252,7 +269,8 @@ pub fn exceute_command(command: Command) {
         Command::External(s) => {
             let mut input = parse_input(s);
             let command = input.remove(0);
-            let (args, file) = redirect(command.clone(), input);
+            let (parsed_input, file) = redirect(command.clone(), input);
+            let args: Vec<String> = parsed_input.flags.into_iter().chain(parsed_input.args.clone()).collect();
             match file {
                 Some(path) => match path {
                     Redirect::Stdout(file_path) => {
@@ -288,7 +306,7 @@ pub fn exceute_command(command: Command) {
                                         file_path,
                                         format!(
                                             "{}: {}: No such file or directory",
-                                            command, args[0]
+                                            command, parsed_input.args[0]
                                         ),
                                     )
                                     .unwrap();
