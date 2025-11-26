@@ -1,6 +1,6 @@
-use std::fs::{self};
+use std::fs::{self, OpenOptions};
 use std::io::Write;
-use std::os::unix::fs::{FileExt, PermissionsExt};
+use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::{self};
 use std::{env, io};
@@ -24,6 +24,7 @@ pub struct Args {
 pub enum Redirect {
     Stdout(String),
     Stderr(String),
+    StdoutAppend(String),
 }
 static BUILT_IN_CMDS: [&str; 5] = ["echo", "exit", "type", "pwd", "cd"];
 pub fn parse_command(s: &str) -> Result<Command, String> {
@@ -117,6 +118,14 @@ pub fn redirect(command: String, args: Vec<String>) -> (Args, Option<Redirect>) 
                 }
             }
             i += 2;
+        } else if args[i] == "1>>" || args[i] == ">>" {
+            if i + 1 < args.len() {
+                let file = args[i + 1].clone();
+                if !parsed_input.args.is_empty() {
+                    output_file = Some(Redirect::StdoutAppend(file));
+                }
+            }
+            i += 2;
         } else if args[i] == "2>" {
             let file = args[i + 1].clone();
             if !parsed_input.args.is_empty() {
@@ -162,6 +171,15 @@ pub fn exceute_command(command: Command) {
                     Redirect::Stderr(file_path) => {
                         fs::File::create(file_path).unwrap();
                         print!("{}", output_text);
+                    }
+                    Redirect::StdoutAppend(file_path) => {
+                        let mut file = OpenOptions::new()
+                            .write(true)
+                            .append(true)
+                            .create(true)
+                            .open(&file_path)
+                            .unwrap();
+                        file.write_all(output_text.as_bytes()).unwrap();
                     }
                 }
             } else {
@@ -219,7 +237,7 @@ pub fn exceute_command(command: Command) {
                                 .expect("Cannot write to the input file");
                         }
                         Redirect::Stderr(file_path) => {
-                            for file in &cmd_args {
+                            for file in &parsed_input.args {
                                 if !Path::new(file).exists() {
                                     fs::write(
                                         &file_path,
@@ -228,6 +246,21 @@ pub fn exceute_command(command: Command) {
                                     .unwrap();
                                 } else {
                                     print!("{}", String::from_utf8_lossy(&output.stdout));
+                                }
+                            }
+                        }
+                        Redirect::StdoutAppend(file_path) => {
+                            for file in &parsed_input.args {
+                                if !Path::new(file).exists() {
+                                    println!("cat: {}: No such file or directory", file);
+                                } else {
+                                    let mut file = OpenOptions::new()
+                                        .write(true)
+                                        .append(true)
+                                        .create(true)
+                                        .open(&file_path)
+                                        .unwrap();
+                                    file.write_all(output.stdout.as_slice()).unwrap();
                                 }
                             }
                         }
@@ -271,7 +304,11 @@ pub fn exceute_command(command: Command) {
             let mut input = parse_input(s);
             let command = input.remove(0);
             let (parsed_input, file) = redirect(command.clone(), input);
-            let args: Vec<String> = parsed_input.flags.into_iter().chain(parsed_input.args.clone()).collect();
+            let args: Vec<String> = parsed_input
+                .flags
+                .into_iter()
+                .chain(parsed_input.args.clone())
+                .collect();
             match file {
                 Some(path) => match path {
                     Redirect::Stdout(file_path) => {
@@ -283,7 +320,10 @@ pub fn exceute_command(command: Command) {
                                 if output.stderr.is_empty() {
                                     fs::write(file_path, output.stdout).unwrap();
                                 } else {
-                                    println!("{}: {}: No such file or directory", command, parsed_input.args[0]);
+                                    println!(
+                                        "{}: {}: No such file or directory",
+                                        command, parsed_input.args[0]
+                                    );
                                 }
                             }
                             Err(err) => {
@@ -315,6 +355,35 @@ pub fn exceute_command(command: Command) {
                                 return;
                             }
                         };
+                    }
+                    Redirect::StdoutAppend(file_path) => {
+                        match process::Command::new(&command).args(&args).output() {
+                            Ok(mut output) => {
+                                if output.stdout.last() != Some(&b'\n') {
+                                    output.stdout.push(b'\n');
+                                }
+                                if output.stderr.is_empty() {
+                                    let mut file = OpenOptions::new()
+                                        .write(true)
+                                        .append(true)
+                                        .create(true)
+                                        .open(&file_path)
+                                        .unwrap();
+                                    file.write_all(output.stdout.as_slice()).unwrap();
+                                } else {
+                                    println!(
+                                        "{}: {}: No such file or directory",
+                                        command, parsed_input.args[0]
+                                    );
+                                }
+                            }
+                            Err(err) => {
+                                if err.kind() == io::ErrorKind::NotFound {
+                                    println!("{}", err);
+                                    return;
+                                }
+                            }
+                        }
                     }
                 },
                 None => {
