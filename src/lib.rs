@@ -301,7 +301,7 @@ pub fn exceute_command(command: Command) {
                             for arg in &parsed_input.args {
                                 if !Path::new(arg).exists() {
                                     file.write_all(
-                                        format!("cat: {}: no such file or directory\n", arg)
+                                        format!("cat: {}: No such file or directory\n", arg)
                                             .as_bytes(),
                                     )
                                     .unwrap();
