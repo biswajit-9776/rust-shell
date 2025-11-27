@@ -258,11 +258,17 @@ pub fn exceute_command(command: Command) {
                                 .expect("Cannot write to the input file");
                         }
                         Redirect::Stderr(file_path) => {
+                            let mut file = OpenOptions::new()
+                                .write(true)
+                                .append(true)
+                                .create(true)
+                                .open(&file_path)
+                                .unwrap();
                             for arg in &parsed_input.args {
                                 if !Path::new(arg).exists() {
-                                    fs::write(
-                                        &file_path,
-                                        format!("cat: {}: No such file or directory\n", arg),
+                                    file.write_all(
+                                        format!("cat: {}: No such file or directory\n", arg)
+                                            .as_bytes(),
                                     )
                                     .unwrap();
                                 } else {
@@ -271,29 +277,29 @@ pub fn exceute_command(command: Command) {
                             }
                         }
                         Redirect::StdoutAppend(file_path) => {
+                            let mut file = OpenOptions::new()
+                                .write(true)
+                                .append(true)
+                                .create(true)
+                                .open(&file_path)
+                                .unwrap();
                             for arg in &parsed_input.args {
                                 if !Path::new(arg).exists() {
                                     println!("cat: {}: No such file or directory", arg);
                                 } else {
-                                    let mut file = OpenOptions::new()
-                                        .write(true)
-                                        .append(true)
-                                        .create(true)
-                                        .open(&file_path)
-                                        .unwrap();
                                     file.write_all(output.stdout.as_slice()).unwrap();
                                 }
                             }
                         }
                         Redirect::StderrAppend(file_path) => {
+                            let mut file = OpenOptions::new()
+                                .write(true)
+                                .append(true)
+                                .create(true)
+                                .open(&file_path)
+                                .unwrap();
                             for arg in &parsed_input.args {
                                 if !Path::new(arg).exists() {
-                                    let mut file = OpenOptions::new()
-                                        .write(true)
-                                        .append(true)
-                                        .create(true)
-                                        .open(&file_path)
-                                        .unwrap();
                                     file.write_all(
                                         format!("cat: {}: no such file or directory\n", arg)
                                             .as_bytes(),
@@ -352,13 +358,19 @@ pub fn exceute_command(command: Command) {
             match file {
                 Some(path) => match path {
                     Redirect::Stdout(file_path) => {
+                        let mut file = OpenOptions::new()
+                            .write(true)
+                            .append(true)
+                            .create(true)
+                            .open(&file_path)
+                            .unwrap();
                         match process::Command::new(&command).args(&args).output() {
                             Ok(mut output) => {
                                 if output.stdout.last() != Some(&b'\n') {
                                     output.stdout.push(b'\n');
                                 }
                                 if output.stderr.is_empty() {
-                                    fs::write(file_path, output.stdout).unwrap();
+                                    file.write(output.stdout.as_slice()).unwrap();
                                 } else {
                                     println!(
                                         "{}: {}: No such file or directory",
@@ -375,40 +387,46 @@ pub fn exceute_command(command: Command) {
                         }
                     }
                     Redirect::Stderr(file_path) => {
+                        let mut file = OpenOptions::new()
+                            .write(true)
+                            .append(true)
+                            .create(true)
+                            .open(&file_path)
+                            .unwrap();
                         match process::Command::new(&command).args(&args).output() {
                             Ok(output) => {
                                 if output.stderr.is_empty() {
                                     print!("{}", String::from_utf8_lossy(&output.stdout));
                                 } else {
-                                    fs::write(
-                                        file_path,
+                                    file.write(
                                         format!(
                                             "{}: {}: No such file or directory\n",
                                             command, parsed_input.args[0]
-                                        ),
+                                        )
+                                        .as_bytes(),
                                     )
                                     .unwrap();
                                 }
                             }
                             Err(err) => {
-                                fs::write(file_path, format!("{}", err)).unwrap();
+                                file.write(format!("{}", err).as_bytes()).unwrap();
                                 return;
                             }
                         };
                     }
                     Redirect::StdoutAppend(file_path) => {
+                        let mut file = OpenOptions::new()
+                            .write(true)
+                            .append(true)
+                            .create(true)
+                            .open(&file_path)
+                            .unwrap();
                         match process::Command::new(&command).args(&args).output() {
                             Ok(mut output) => {
                                 if output.stdout.last() != Some(&b'\n') {
                                     output.stdout.push(b'\n');
                                 }
                                 if output.stderr.is_empty() {
-                                    let mut file = OpenOptions::new()
-                                        .write(true)
-                                        .append(true)
-                                        .create(true)
-                                        .open(&file_path)
-                                        .unwrap();
                                     file.write_all(output.stdout.as_slice()).unwrap();
                                 } else {
                                     println!(
@@ -426,17 +444,17 @@ pub fn exceute_command(command: Command) {
                         }
                     }
                     Redirect::StderrAppend(file_path) => {
+                        let mut file = OpenOptions::new()
+                            .write(true)
+                            .append(true)
+                            .create(true)
+                            .open(&file_path)
+                            .unwrap();
                         match process::Command::new(&command).args(&args).output() {
                             Ok(output) => {
                                 if output.stderr.is_empty() {
                                     print!("{}", String::from_utf8_lossy(&output.stdout));
                                 } else {
-                                    let mut file = OpenOptions::new()
-                                        .write(true)
-                                        .append(true)
-                                        .create(true)
-                                        .open(&file_path)
-                                        .unwrap();
                                     file.write_all(
                                         format!(
                                             "{}: {}: No such file or directory \n",
