@@ -5,6 +5,9 @@ use std::path::Path;
 use std::process::{self};
 use std::{env, io};
 
+mod redirect;
+use redirect::*;
+
 pub enum Command {
     Echo(String),
     Exit(),
@@ -15,18 +18,6 @@ pub enum Command {
     External(String),
 }
 
-pub struct Args {
-    flags: Vec<String>,
-    args: Vec<String>,
-    redirect: Option<Redirect>,
-    target: String,
-}
-pub enum Redirect {
-    Stdout(String),
-    Stderr(String),
-    StdoutAppend(String),
-    StderrAppend(String),
-}
 static BUILT_IN_CMDS: [&str; 5] = ["echo", "exit", "type", "pwd", "cd"];
 pub fn parse_command(s: &str) -> Result<Command, String> {
     if s.trim() == "echo" || s.trim() == "type" || s.trim() == "cd" || s.trim() == "cat" {
@@ -101,62 +92,7 @@ pub fn parse_input(args: String) -> Vec<String> {
     new_args
 }
 
-pub fn redirect(command: String, args: Vec<String>) -> (Args, Option<Redirect>) {
-    let mut output_file = None;
-    let mut parsed_input = Args {
-        flags: Vec::new(),
-        args: Vec::new(),
-        redirect: None,
-        target: String::new(),
-    };
-    let mut i = 0;
-    while i < args.len() {
-        if args[i] == ">" || args[i] == "1>" {
-            if i + 1 < args.len() {
-                let file = args[i + 1].clone();
-                if !parsed_input.args.is_empty() {
-                    output_file = Some(Redirect::Stdout(file));
-                }
-            }
-            i += 2;
-        } else if args[i] == "1>>" || args[i] == ">>" {
-            if i + 1 < args.len() {
-                let file = args[i + 1].clone();
-                if !parsed_input.args.is_empty() {
-                    output_file = Some(Redirect::StdoutAppend(file));
-                }
-            }
-            i += 2;
-        } else if args[i] == "2>" {
-            if i + 1 < args.len() {
-                let file = args[i + 1].clone();
-                if !parsed_input.args.is_empty() {
-                    output_file = Some(Redirect::Stderr(file));
-                }
-            }
 
-            i += 2;
-        } else if args[i] == "2>>" {
-            if i + 1 < args.len() {
-                let file = args[i + 1].clone();
-                if !parsed_input.args.is_empty() {
-                    output_file = Some(Redirect::StderrAppend(file));
-                }
-            }
-            i += 2;
-        } else if args[i].starts_with("-") {
-            parsed_input.flags.push(args[i].clone());
-            i += 1;
-        } else {
-            parsed_input.args.push(args[i].clone());
-            i += 1;
-        }
-    }
-    if command != "echo" && command != "ls" && command != "cat" {
-        output_file = None;
-    }
-    (parsed_input, output_file)
-}
 pub fn exceute_command(command: Command) {
     match command {
         Command::Echo(args) => {
