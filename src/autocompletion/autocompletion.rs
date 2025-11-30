@@ -1,5 +1,5 @@
 use rustyline::{
-    completion::{ Completer, Pair},
+    completion::{Completer, Pair},
     error::ReadlineError,
     highlight::Highlighter,
     hint::Hinter,
@@ -11,7 +11,7 @@ use std::{
     borrow::Cow,
     cell::RefCell,
     env, fs,
-    io::{ stdout, Write},
+    io::{stdout, Write},
     os::unix::fs::PermissionsExt,
     rc::Rc,
 };
@@ -106,9 +106,11 @@ impl Completer for ShellCompleter {
                 stdout().flush().unwrap();
             }
             return Ok((0, vec![]));
-        } else {
+        }  else if pair.len() > 1 {
             print!("\x07");
             return Ok((0, vec![]));
+        } else  {
+            return Ok((0, matches));
         }
     }
 }
