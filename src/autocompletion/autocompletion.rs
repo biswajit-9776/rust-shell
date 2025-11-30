@@ -7,14 +7,47 @@ use rustyline::{
     Context, Helper,
 };
 use shelllib::BUILT_IN_CMDS;
-use std::{borrow::Cow, env, fs, os::unix::fs::PermissionsExt};
+use std::{
+    borrow::Cow,
+    cell::RefCell,
+    env, fs,
+    io::{ stdout, Write},
+    os::unix::fs::PermissionsExt,
+    rc::Rc,
+};
 
+pub struct State {
+    last_tab: String,
+}
 pub struct ShellCompleter {
     builtins: Vec<String>,
+    state: Rc<RefCell<State>>,
 }
 impl ShellCompleter {
     pub fn new() -> Self {
-        ShellCompleter { builtins: vec![] }
+        let mut candidates: Vec<String> = BUILT_IN_CMDS.iter().map(|&s| s.to_string()).collect();
+        for path in env::split_paths(&env::var_os("PATH").unwrap_or_default()) {
+            if let Ok(cmd) = fs::read_dir(path) {
+                cmd.filter_map(Result::ok)
+                    .filter(|c| c.metadata().unwrap().permissions().mode() & 0o111 != 0)
+                    .for_each(|entry| {
+                        if let Some(file) = entry.path().file_name() {
+                            if let Some(file_name) = file.to_str() {
+                                candidates.push(file_name.to_string());
+                            }
+                        }
+                    });
+            }
+        }
+        let mut candidates: Vec<String> = candidates.into_iter().collect();
+        candidates.sort();
+        candidates.dedup();
+        ShellCompleter {
+            builtins: candidates,
+            state: Rc::new(RefCell::new(State {
+                last_tab: String::new(),
+            })),
+        }
     }
 }
 impl Helper for ShellCompleter {}
@@ -44,23 +77,16 @@ impl Completer for ShellCompleter {
         pos: usize,
         ctx: &rustyline::Context<'_>,
     ) -> rustyline::Result<(usize, Vec<Self::Candidate>)> {
-        let mut candidates: Vec<String> = BUILT_IN_CMDS.iter().map(|&s| s.to_string()).collect();
-        for path in env::split_paths(&env::var_os("PATH").unwrap_or_default()) {
-            if let Ok(cmd) = fs::read_dir(path) {
-                cmd.filter_map(Result::ok)
-                    .filter(|c| c.metadata().unwrap().permissions().mode() & 0o111 != 0)
-                    .for_each(|entry| {
-                        if let Some(file) = entry.path().file_name() {
-                            if let Some(file_name) = file.to_str() {
-                                candidates.push(file_name.to_string());
-                            }
-                        }
-                    });
-            }
-        }
-
-        let mut matches = Vec::new();
+        let candidates = self.builtins.clone();
+        let mut matches: Vec<Pair> = Vec::new();
         let current_input = &line[..pos];
+
+        let mut state = self.state.borrow_mut();
+        let double_tab = if current_input == state.last_tab.as_str() {
+            true
+        } else {
+            false
+        };
         for cmd in candidates {
             if cmd.starts_with(current_input) {
                 matches.push(Pair {
@@ -69,6 +95,20 @@ impl Completer for ShellCompleter {
                 });
             }
         }
-        Ok((0, matches))
+        let mut pair: Vec<&str> = matches.iter().map(|p| p.display.as_str()).collect();
+        pair.sort();
+        state.last_tab = String::from(current_input);
+        if double_tab {
+            if !matches.is_empty() {
+                println!();
+                print!("{}\n", pair.join("  "));
+                print!("$ {}", current_input);
+                stdout().flush().unwrap();
+            }
+            return Ok((0, vec![]));
+        } else {
+            print!("\x07");
+            return Ok((0, vec![]));
+        }
     }
 }
