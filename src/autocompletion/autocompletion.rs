@@ -90,8 +90,8 @@ impl Completer for ShellCompleter {
         for cmd in candidates {
             if cmd.starts_with(current_input) {
                 matches.push(Pair {
-                    display: format!("{} ", cmd),
-                    replacement: format!("{} ", cmd),
+                    display: format!("{}", cmd),
+                    replacement: format!("{}", cmd),
                 });
             }
         }
