@@ -119,7 +119,7 @@ impl Completer for ShellCompleter {
             } else if state.last_tab_count == 2 {
                 state.last_tab_count = 0;
                 println!();
-                print!("{}\n", candidates.join(" "));
+                print!("{}\n", candidates.join("  "));
                 print!("$ {}", line);
                 stdout().flush().unwrap();
             }
