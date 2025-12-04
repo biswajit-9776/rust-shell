@@ -1,5 +1,5 @@
 use rustyline::{
-    completion::{Completer, Pair},
+    completion::{Candidate, Completer, Pair},
     error::ReadlineError,
     highlight::Highlighter,
     hint::Hinter,
@@ -18,6 +18,7 @@ use std::{
 
 pub struct State {
     last_tab: String,
+    last_tab_count: u8,
 }
 pub struct ShellCompleter {
     builtins: Vec<String>,
@@ -46,6 +47,7 @@ impl ShellCompleter {
             builtins: candidates,
             state: Rc::new(RefCell::new(State {
                 last_tab: String::new(),
+                last_tab_count: 0,
             })),
         }
     }
@@ -77,40 +79,51 @@ impl Completer for ShellCompleter {
         pos: usize,
         ctx: &rustyline::Context<'_>,
     ) -> rustyline::Result<(usize, Vec<Self::Candidate>)> {
-        let candidates = self.builtins.clone();
-        let mut matches: Vec<Pair> = Vec::new();
-        let current_input = &line[..pos];
+        let candidates: Vec<String> = self
+            .builtins
+            .clone()
+            .into_iter()
+            .filter(|path| path.starts_with(line))
+            .collect();
 
         let mut state = self.state.borrow_mut();
-        let double_tab = if current_input == state.last_tab.as_str() {
-            true
-        } else {
-            false
-        };
-        for cmd in candidates {
-            if cmd.starts_with(current_input) {
-                matches.push(Pair {
-                    display: format!("{} ", cmd),
-                    replacement: format!("{} ", cmd),
-                });
+        state.last_tab_count += 1;
+        if candidates.len() == 1 {
+            let candidate = candidates[0].clone();
+            return Ok((
+                0,
+                vec![Pair {
+                    display: format!("{} ", candidate),
+                    replacement: format!("{} ", candidate),
+                }],
+            ));
+        } else if candidates.len() >= 2 {
+            let mut possible_output = candidates[0].clone();
+            for candidate in &candidates[1..] {
+                while !candidate.starts_with(&possible_output) {
+                    possible_output.pop();
+                }
             }
-        }
-        let mut pair: Vec<&str> = matches.iter().map(|p| p.display.as_str()).collect();
-        pair.sort();
-        state.last_tab = String::from(current_input);
-        if double_tab {
-            if !matches.is_empty() {
+            if possible_output.len() > line.len() {
+                return Ok((
+                    0,
+                    vec![Pair {
+                        display: format!("{}", possible_output),
+                        replacement: format!("{}", possible_output),
+                    }],
+                ));
+            }
+            if state.last_tab_count == 1 {
+                print!("\x07");
+                stdout().flush().unwrap();
+            } else if state.last_tab_count == 2 {
+                state.last_tab_count = 0;
                 println!();
-                print!("{}\n", pair.join(" "));
-                print!("$ {}", current_input);
+                print!("{}\n", candidates.join(" "));
+                print!("$ {}", line);
                 stdout().flush().unwrap();
             }
-            return Ok((0, vec![]));
-        }  else if pair.len() > 1 {
-            print!("\x07");
-            return Ok((0, vec![]));
-        } else  {
-            return Ok((0, matches));
         }
+        return Ok((0, vec![]));
     }
 }
