@@ -304,15 +304,18 @@ pub fn exceute_command(command: Command) {
             let first_stdout = first_child
                 .stdout
                 .take()
-                .expect("Failed to get stdout of first ocmmand");
+                .expect("Failed to get stdout of first command");
             let mut second_child = process::Command::new(&second_cmd[0])
                 .args(&second_cmd[1..])
                 .stdin(first_stdout)
                 .spawn()
                 .unwrap();
             first_child.wait().unwrap();
-            second_child.wait().unwrap();
-            println!();
+            let output = second_child.wait_with_output().unwrap();
+            print!("{}", String::from_utf8_lossy(&output.stdout));
+            if !output.stdout.is_empty() && !output.stdout.ends_with(b"\n") {
+                println!();
+            }
         }
         Command::External(s) => {
             let mut input = parse_input(s);
