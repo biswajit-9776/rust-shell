@@ -4,7 +4,7 @@ use shelllib::*;
 use std::io::{self, Write};
 
 mod autocompletion;
-use crate::autocompletion::ShellCompleter;
+use autocompletion::ShellCompleter;
 fn main() {
     let mut r1 = Editor::<ShellCompleter, DefaultHistory>::new().unwrap();
     let completer = ShellCompleter::new();

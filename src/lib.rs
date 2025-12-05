@@ -1,8 +1,8 @@
 use std::fs::{self, OpenOptions};
-use std::io::Write;
+use std::io::{stdout, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
-use std::process::{self};
+use std::process::{self, Stdio};
 use std::{env, io};
 
 mod redirect;
@@ -15,6 +15,7 @@ pub enum Command {
     Cat(String),
     Cd(String),
     Pwd,
+    Pipe(String),
     External(String),
 }
 
@@ -22,6 +23,8 @@ pub static BUILT_IN_CMDS: [&str; 5] = ["echo", "exit", "type", "pwd", "cd"];
 pub fn parse_command(s: &str) -> Result<Command, String> {
     if s.trim() == "echo" || s.trim() == "type" || s.trim() == "cd" || s.trim() == "cat" {
         Err(format!("No argument passed to command '{}'", s.trim()))
+    } else if s.contains('|') {
+        Ok(Command::Pipe(s.to_string()))
     } else if s.starts_with("echo ") {
         let args = &s[5..];
         Ok(Command::Echo(args.trim().to_string()))
@@ -82,6 +85,7 @@ pub fn parse_input(args: String) -> Vec<String> {
                 new_args.push(temp.clone());
                 temp.clear();
             }
+        } else if ch == '|' {
         } else {
             temp.push(ch);
         }
@@ -91,7 +95,6 @@ pub fn parse_input(args: String) -> Vec<String> {
     }
     new_args
 }
-
 
 pub fn exceute_command(command: Command) {
     match command {
@@ -281,6 +284,35 @@ pub fn exceute_command(command: Command) {
                     }
                 };
             }
+        }
+        Command::Pipe(s) => {
+            let commands: Vec<&str> = s.split('|').collect();
+            if commands.len() < 2 {
+                eprintln!("Piped instructions must be passed two commands");
+                return;
+            }
+            let first = commands[0];
+            let second = commands[1];
+            let first_cmd = shell_words::split(first).unwrap();
+            let second_cmd = shell_words::split(second).unwrap();
+
+            let mut first_child = process::Command::new(&first_cmd[0])
+                .args(&first_cmd[1..])
+                .stdout(Stdio::piped())
+                .spawn()
+                .unwrap();
+            let first_stdout = first_child
+                .stdout
+                .take()
+                .expect("Failed to get stdout of first ocmmand");
+            let mut second_child = process::Command::new(&second_cmd[0])
+                .args(&second_cmd[1..])
+                .stdin(first_stdout)
+                .spawn()
+                .unwrap();
+            first_child.wait().unwrap();
+            second_child.wait().unwrap();
+            println!();
         }
         Command::External(s) => {
             let mut input = parse_input(s);

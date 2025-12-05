@@ -17,7 +17,6 @@ use std::{
 };
 
 pub struct State {
-    last_tab: String,
     last_tab_count: u8,
 }
 pub struct ShellCompleter {
@@ -46,7 +45,6 @@ impl ShellCompleter {
         ShellCompleter {
             builtins: candidates,
             state: Rc::new(RefCell::new(State {
-                last_tab: String::new(),
                 last_tab_count: 0,
             })),
         }
