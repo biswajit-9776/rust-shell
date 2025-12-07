@@ -7,9 +7,7 @@ impl History {
         History { commands: vec![] }
     }
     pub fn history(&self) {
-        for input in self.commands.iter() {
-            let parsed_input: Vec<&str> = input.split(' ').collect();
-            let cmd = parsed_input[0];
+        for cmd in self.commands.iter() {
             println!("{}", cmd);
         }
     }
