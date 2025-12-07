@@ -327,7 +327,7 @@ pub fn exceute_command(command: Command) {
                     }
                     second_child = process::Command::new(&second_cmd[0])
                         .args(&second_cmd[1..])
-                        // .stdin(stdout)
+                        .stdin(stdout)
                         .spawn()
                         .unwrap();
                 }
