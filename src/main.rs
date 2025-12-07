@@ -18,10 +18,10 @@ fn main() {
         match line {
             Ok(buf) => match parse_command(&buf) {
                 Ok(command) => {
-                    if buf.trim() == "history" {
-                        history.history();
+                    history.commands.push(buf.clone());
+                    if buf.trim().starts_with("history") {
+                        history.history(&buf);
                     } else {
-                        history.commands.push(buf);
                         exceute_command(command);
                     }
                 }

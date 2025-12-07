@@ -89,7 +89,6 @@ pub fn parse_input(args: String) -> Vec<String> {
                 new_args.push(temp.clone());
                 temp.clear();
             }
-        } else if ch == '|' {
         } else {
             temp.push(ch);
         }
