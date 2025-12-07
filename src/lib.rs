@@ -4,7 +4,7 @@ use std::io::{stdout, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::{self, Stdio};
-use std::{env, io};
+use std::{env, io, os, thread};
 
 mod redirect;
 use redirect::*;
@@ -315,7 +315,7 @@ pub fn exceute_command(command: Command) {
                     .unwrap();
             }
             let first_stdout = first_child.stdout.take();
-            first_child.wait().unwrap();
+
             match first_stdout {
                 Some(stdout) => {
                     if is_builtin(&second_cmd[0]) {
@@ -328,17 +328,21 @@ pub fn exceute_command(command: Command) {
                     second_child = process::Command::new(&second_cmd[0])
                         .args(&second_cmd[1..])
                         .stdin(stdout)
+                        .stdout(Stdio::piped())
                         .spawn()
                         .unwrap();
                 }
                 None => {
                     second_child = process::Command::new(&second_cmd[0])
                         .args(&second_cmd[1..])
+                        .stdout(Stdio::piped())
                         .spawn()
                         .unwrap();
                 }
             }
+            
             let output = second_child.wait_with_output().unwrap();
+            let _ = first_child.wait();
             print!("{}", String::from_utf8_lossy(&output.stdout));
             if !output.stdout.is_empty() && !output.stdout.ends_with(b"\n") {
                 println!();
