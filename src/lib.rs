@@ -1,9 +1,10 @@
+use std::env::consts::EXE_SUFFIX;
 use std::fs::{self, OpenOptions};
-use std::io::{Write};
+use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::{self, Stdio};
-use std::{env, io };
+use std::{env, io};
 
 mod redirect;
 use os_pipe::pipe;
@@ -291,63 +292,10 @@ pub fn exceute_command(command: Command) {
         }
         Command::Pipe(s) => {
             let commands: Vec<&str> = s.split('|').collect();
-            // if commands.len() < 2 {
-            //     eprint!("Piped instructions must be passed two commands");
-            //     return;
-            // }
-            // let first = commands[0];
-            // let second = commands[1];
-            // let first_cmd = shell_words::split(first).unwrap();
-            // let second_cmd = shell_words::split(second).unwrap();
-
-            // let mut first_child;
-            // let mut second_child;
-            // if first_cmd.len() > 1 {
-            //     first_child = process::Command::new(&first_cmd[0])
-            //         .args(&first_cmd[1..])
-            //         .stdout(Stdio::piped())
-            //         .spawn()
-            //         .unwrap();
-            // } else {
-            //     first_child = process::Command::new(&first_cmd[0])
-            //         .stdout(Stdio::piped())
-            //         .spawn()
-            //         .unwrap();
-            // }
-            // let first_stdout = first_child.stdout.take();
-
-            // match first_stdout {
-            //     Some(stdout) => {
-            //         if is_builtin(&second_cmd[0]) {
-            //             match parse_command(&second_cmd.join(" ")) {
-            //                 Ok(command) => exceute_command(command),
-            //                 Err(err) => print!("{}", err),
-            //             }
-            //             return;
-            //         }
-            //         second_child = process::Command::new(&second_cmd[0])
-            //             .args(&second_cmd[1..])
-            //             .stdin(stdout)
-            //             .stdout(Stdio::piped())
-            //             .spawn()
-            //             .unwrap();
-            //     }
-            //     None => {
-            //         second_child = process::Command::new(&second_cmd[0])
-            //             .args(&second_cmd[1..])
-            //             .stdout(Stdio::piped())
-            //             .spawn()
-            //             .unwrap();
-            //     }
-            // }
-
-            // let output = second_child.wait_with_output().unwrap();
-            // let _ = first_child.kill();
-            // let _ = first_child.wait();
-            // print!("{}", String::from_utf8_lossy(&output.stdout));
-            // if !output.stdout.is_empty() && !output.stdout.ends_with(b"\n") {
-            //     println!();
-            // }
+            if commands.len() < 2 {
+                eprint!("Piped instructions must be passed two commands");
+                return;
+            }
             let mut children = Vec::new();
             let mut prev_reader = None;
 
@@ -372,6 +320,10 @@ pub fn exceute_command(command: Command) {
                     children.push(child);
                 } else {
                     // last: stdin from prev_reader (if any), stdout to terminal
+                    if is_builtin(&cmd[0]) {
+                        exceute_command(parse_command(&cmd.join(" ")).unwrap());
+                        return;
+                    }
                     let child = if let Some(r) = prev_reader.take() {
                         process::Command::new(&cmd[0])
                             .args(&cmd[1..])
@@ -387,6 +339,45 @@ pub fn exceute_command(command: Command) {
             for c in children {
                 let _ = c.unwrap().wait();
             }
+            // let mut children = Vec::new();
+            // let mut prev_reader = None;
+
+            // for (i, &cmd) in commands.iter().enumerate() {
+            //     let is_last = i == commands.len() - 1;
+            //     let cmd = shell_words::split(cmd).unwrap();
+            //     if !is_last {
+            //         let (reader, writer) = pipe().unwrap();
+            //         let child = if let Some(r) = prev_reader.take() {
+            //             process::Command::new(&cmd[0])
+            //                 .args(&cmd[1..])
+            //                 .stdin(Stdio::from(r))
+            //                 .stdout(Stdio::from(writer))
+            //                 .spawn()
+            //         } else {
+            //             process::Command::new(&cmd[0])
+            //                 .args(&cmd[1..])
+            //                 .stdout(Stdio::from(writer))
+            //                 .spawn()
+            //         };
+            //         prev_reader = Some(reader);
+            //         children.push(child);
+            //     } else {
+            //         // last: stdin from prev_reader (if any), stdout to terminal
+            //         let child = if let Some(r) = prev_reader.take() {
+            //             process::Command::new(&cmd[0])
+            //                 .args(&cmd[1..])
+            //                 .stdin(Stdio::from(r))
+            //                 .spawn()
+            //         } else {
+            //             process::Command::new(&cmd[0]).args(&cmd[1..]).spawn()
+            //         };
+            //         children.push(child);
+            //     }
+            // }
+
+            // for c in children {
+            //     let _ = c.unwrap().wait();
+            // }
         }
         Command::External(s) => {
             let mut input = parse_input(s);
