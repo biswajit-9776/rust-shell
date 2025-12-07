@@ -7,8 +7,8 @@ impl History {
         History { commands: vec![] }
     }
     pub fn history(&self) {
-        for cmd in self.commands.iter() {
-            println!("{}", cmd);
+        for (i, cmd) in self.commands.iter().enumerate() {
+            println!("    {}  {}", i, cmd);
         }
     }
 }
