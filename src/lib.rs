@@ -1,3 +1,4 @@
+use std::env::consts::EXE_SUFFIX;
 use std::fs::{self, OpenOptions};
 use std::io::{stdout, Write};
 use std::os::unix::fs::PermissionsExt;
@@ -46,6 +47,9 @@ pub fn parse_command(s: &str) -> Result<Command, String> {
     }
 }
 
+pub fn is_builtin(cmd: &str) -> bool {
+    BUILT_IN_CMDS.contains(&cmd)
+}
 pub fn parse_input(args: String) -> Vec<String> {
     let mut single_quotes = false;
     let mut double_quotes = false;
@@ -288,7 +292,7 @@ pub fn exceute_command(command: Command) {
         Command::Pipe(s) => {
             let commands: Vec<&str> = s.split('|').collect();
             if commands.len() < 2 {
-                eprintln!("Piped instructions must be passed two commands");
+                eprint!("Piped instructions must be passed two commands");
                 return;
             }
             let first = commands[0];
@@ -296,21 +300,44 @@ pub fn exceute_command(command: Command) {
             let first_cmd = shell_words::split(first).unwrap();
             let second_cmd = shell_words::split(second).unwrap();
 
-            let mut first_child = process::Command::new(&first_cmd[0])
-                .args(&first_cmd[1..])
-                .stdout(Stdio::piped())
-                .spawn()
-                .unwrap();
-            let first_stdout = first_child
-                .stdout
-                .take()
-                .expect("Failed to get stdout of first command");
-            let mut second_child = process::Command::new(&second_cmd[0])
-                .args(&second_cmd[1..])
-                .stdin(first_stdout)
-                .spawn()
-                .unwrap();
+            let mut first_child;
+            let mut second_child;
+            if first_cmd.len() > 1 {
+                first_child = process::Command::new(&first_cmd[0])
+                    .args(&first_cmd[1..])
+                    .stdout(Stdio::piped())
+                    .spawn()
+                    .unwrap();
+            } else {
+                first_child = process::Command::new(&first_cmd[0])
+                    .stdout(Stdio::piped())
+                    .spawn()
+                    .unwrap();
+            }
+            let first_stdout = first_child.stdout.take();
             first_child.wait().unwrap();
+            match first_stdout {
+                Some(stdout) => {
+                    if is_builtin(&second_cmd[0]) {
+                        match parse_command(&second_cmd.join(" ")) {
+                            Ok(command) => exceute_command(command),
+                            Err(err) => print!("{}", err),
+                        }
+                        return;
+                    }
+                    second_child = process::Command::new(&second_cmd[0])
+                        .args(&second_cmd[1..])
+                        // .stdin(stdout)
+                        .spawn()
+                        .unwrap();
+                }
+                None => {
+                    second_child = process::Command::new(&second_cmd[0])
+                        .args(&second_cmd[1..])
+                        .spawn()
+                        .unwrap();
+                }
+            }
             let output = second_child.wait_with_output().unwrap();
             print!("{}", String::from_utf8_lossy(&output.stdout));
             if !output.stdout.is_empty() && !output.stdout.ends_with(b"\n") {
