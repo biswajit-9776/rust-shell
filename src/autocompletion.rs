@@ -1,5 +1,5 @@
 use rustyline::{
-    completion::{Candidate, Completer, Pair},
+    completion::{Completer, Pair},
     error::ReadlineError,
     highlight::Highlighter,
     hint::Hinter,
@@ -44,9 +44,7 @@ impl ShellCompleter {
         candidates.dedup();
         ShellCompleter {
             builtins: candidates,
-            state: Rc::new(RefCell::new(State {
-                last_tab_count: 0,
-            })),
+            state: Rc::new(RefCell::new(State { last_tab_count: 0 })),
         }
     }
 }

@@ -1,4 +1,3 @@
-use std::env::consts::EXE_SUFFIX;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
@@ -21,7 +20,7 @@ pub enum Command {
     External(String),
 }
 
-pub static BUILT_IN_CMDS: [&str; 5] = ["echo", "exit", "type", "pwd", "cd"];
+pub static BUILT_IN_CMDS: [&str; 6] = ["echo", "exit", "type", "pwd", "cd", "history"];
 pub fn parse_command(s: &str) -> Result<Command, String> {
     if s.trim() == "echo" || s.trim() == "type" || s.trim() == "cd" || s.trim() == "cat" {
         Err(format!("No argument passed to command '{}'", s.trim()))
