@@ -339,45 +339,6 @@ pub fn exceute_command(command: Command) {
             for c in children {
                 let _ = c.unwrap().wait();
             }
-            // let mut children = Vec::new();
-            // let mut prev_reader = None;
-
-            // for (i, &cmd) in commands.iter().enumerate() {
-            //     let is_last = i == commands.len() - 1;
-            //     let cmd = shell_words::split(cmd).unwrap();
-            //     if !is_last {
-            //         let (reader, writer) = pipe().unwrap();
-            //         let child = if let Some(r) = prev_reader.take() {
-            //             process::Command::new(&cmd[0])
-            //                 .args(&cmd[1..])
-            //                 .stdin(Stdio::from(r))
-            //                 .stdout(Stdio::from(writer))
-            //                 .spawn()
-            //         } else {
-            //             process::Command::new(&cmd[0])
-            //                 .args(&cmd[1..])
-            //                 .stdout(Stdio::from(writer))
-            //                 .spawn()
-            //         };
-            //         prev_reader = Some(reader);
-            //         children.push(child);
-            //     } else {
-            //         // last: stdin from prev_reader (if any), stdout to terminal
-            //         let child = if let Some(r) = prev_reader.take() {
-            //             process::Command::new(&cmd[0])
-            //                 .args(&cmd[1..])
-            //                 .stdin(Stdio::from(r))
-            //                 .spawn()
-            //         } else {
-            //             process::Command::new(&cmd[0]).args(&cmd[1..]).spawn()
-            //         };
-            //         children.push(child);
-            //     }
-            // }
-
-            // for c in children {
-            //     let _ = c.unwrap().wait();
-            // }
         }
         Command::External(s) => {
             let mut input = parse_input(s);
