@@ -1,6 +1,3 @@
-use std::sync::Arc;
-
-use shelllib::{parse_input, Command};
 
 pub struct History {
     pub commands: Vec<String>,

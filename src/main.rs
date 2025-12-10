@@ -1,4 +1,4 @@
-use rustyline::{history::DefaultHistory, Editor};
+use rustyline::{CompletionType, Editor, config::Configurer, history::DefaultHistory};
 use shelllib::*;
 #[allow(unused_imports)]
 use std::io::{self, Write};
@@ -12,6 +12,8 @@ fn main() {
     let completer = ShellCompleter::new();
 
     r1.set_helper(Some(completer));
+    r1.set_completion_type(CompletionType::List);
+    r1.set_auto_add_history(true);
     let mut history = History::new();
     loop {
         let line = r1.readline("$ ");
