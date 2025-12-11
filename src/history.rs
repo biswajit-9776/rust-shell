@@ -1,4 +1,8 @@
-use std::{fs, io::Read};
+use std::io::Write;
+use std::{
+    fs::{self, OpenOptions},
+    io::Read,
+};
 
 use shelllib::parse_input;
 
@@ -8,6 +12,29 @@ pub struct History {
 
 impl History {
     pub fn append_to_file(&mut self, input: Vec<String>, index: usize) {
+        let file_name = if index >= input.len() {
+            eprintln!("No file name provided to append to history");
+            return;
+        } else {
+            &input[index]
+        };
+        match OpenOptions::new()
+            .write(true)
+            .append(true)
+            .create(true)
+            .open(file_name)
+        {
+            Ok(mut file) => {
+                let mut contents = self.commands.join("\n");
+                contents.push('\n');
+                file.write_all(contents.as_bytes()).unwrap();
+            },
+            Err(err) => {
+                println!("{}", err);
+            }
+        }
+    }
+    pub fn append_from_file(&mut self, input: Vec<String>, index: usize) {
         let file = if index >= input.len() {
             eprintln!("No file name provided to append to history");
             return;
@@ -29,7 +56,6 @@ impl History {
             }
             Err(err) => {
                 println!("{}", err);
-                return;
             }
         }
     }
@@ -41,6 +67,9 @@ impl History {
         input.remove(0);
         for (i, item) in input.iter().enumerate() {
             if item == "-r" {
+                self.append_from_file(input, i + 1);
+                return;
+            } else if item == "-w" {
                 self.append_to_file(input, i + 1);
                 return;
             }
