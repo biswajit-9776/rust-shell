@@ -1,16 +1,54 @@
+use std::{
+    fs,
+    io::{Read},
+};
+
+use shelllib::parse_input;
 
 pub struct History {
     pub commands: Vec<String>,
 }
 
 impl History {
+    pub fn append_to_file(&mut self, input: Vec<String>, index: usize) {
+        let file = if index >= input.len() {
+            eprintln!("No file name provided to append to history");
+            return;
+        } else {
+            &input[index]
+        };
+        match fs::OpenOptions::new().read(true).open(file) {
+            Ok(mut file) => {
+                let mut buffer = vec![];
+                file.read_to_end(&mut buffer).expect("Cannot read from input file");
+                let s = String::from_utf8(buffer).unwrap();
+                let items: Vec<&str> = s.split('\n').collect();
+                for &item in &items {
+                    if !item.is_empty() {
+                        self.commands.push(item.to_string());
+                    }
+                }
+            }
+            Err(err) => {
+                println!("{}", err);
+                return;
+            }
+        }
+    }
     pub fn new() -> Self {
         History { commands: vec![] }
     }
     pub fn history(&mut self, buf: &str) {
-        let input: Vec<&str> = buf.split(" ").collect();
-        let limit_n = if input.len() > 1 { 
-            input[1].parse::<usize>().ok() 
+        let mut input = parse_input(buf.to_string());
+        input.remove(0);
+        for (i, item) in input.iter().enumerate() {
+            if item == "-r" {
+                self.append_to_file(input, i + 1);
+                return;
+            }
+        }
+        let limit_n = if input.len() > 1 {
+            input[1].parse::<usize>().ok()
         } else {
             None
         };
