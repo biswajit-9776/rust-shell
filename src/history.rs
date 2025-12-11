@@ -1,7 +1,4 @@
-use std::{
-    fs,
-    io::{Read},
-};
+use std::{fs, io::Read};
 
 use shelllib::parse_input;
 
@@ -20,7 +17,8 @@ impl History {
         match fs::OpenOptions::new().read(true).open(file) {
             Ok(mut file) => {
                 let mut buffer = vec![];
-                file.read_to_end(&mut buffer).expect("Cannot read from input file");
+                file.read_to_end(&mut buffer)
+                    .expect("Cannot read from input file");
                 let s = String::from_utf8(buffer).unwrap();
                 let items: Vec<&str> = s.split('\n').collect();
                 for &item in &items {
@@ -47,11 +45,12 @@ impl History {
                 return;
             }
         }
-        let limit_n = if input.len() > 1 {
-            input[1].parse::<usize>().ok()
+        let limit_n = if input.len() >= 1 {
+            input[0].parse::<usize>().ok()
         } else {
             None
         };
+
         for (i, cmd) in self.commands.iter().enumerate() {
             if let Some(n) = limit_n {
                 if i < self.commands.len() - n {
