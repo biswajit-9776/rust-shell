@@ -52,6 +52,7 @@ impl History {
                     let mut contents = self.commands.join("\n");
                     contents.push('\n');
                     file.write_all(contents.as_bytes()).unwrap();
+                    self.commands.clear();
                 }
                 Err(err) => {
                     println!("{}", err);
