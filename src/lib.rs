@@ -1,4 +1,5 @@
 use std::fs::{self, OpenOptions};
+use std::io::Read;
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;

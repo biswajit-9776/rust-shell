@@ -1,6 +1,6 @@
 use std::io::Write;
 use std::{
-    fs::{self, OpenOptions},
+    fs::{OpenOptions},
     io::Read,
 };
 

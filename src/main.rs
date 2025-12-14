@@ -1,9 +1,9 @@
-use rustyline::{CompletionType, Editor, config::Configurer, history::DefaultHistory};
+use rustyline::{config::Configurer, history::DefaultHistory, CompletionType, Editor};
 use shelllib::*;
-use std::{env::var, fs::File};
-use std::io::Read;
 #[allow(unused_imports)]
 use std::io::{self, Write};
+use std::{fs::File};
+use std::{fs::OpenOptions, io::Read};
 
 mod autocompletion;
 mod history;
@@ -19,28 +19,25 @@ fn main() {
     let mut history = History::new();
     let histfile = std::env::var("HISTFILE");
     match histfile {
-        Ok(s) => {
-            match File::open(s) {
-                Ok(mut file) => {
-                    let mut buffer = vec![];
-                    file.read_to_end(&mut buffer)
-                        .expect("Cannot read from input file");
-                    let s = String::from_utf8(buffer).unwrap();
-                    let items: Vec<&str> = s.split('\n').collect();
-                    for &item in &items {
-                        if !item.is_empty() {
-                            history.commands.push(item.to_string());
-                        }
+        Ok(ref s) => match File::open(s) {
+            Ok(mut file) => {
+                let mut buffer = vec![];
+                file.read_to_end(&mut buffer)
+                    .expect("Cannot read from input file");
+                let s = String::from_utf8(buffer).unwrap();
+                let items: Vec<&str> = s.split('\n').collect();
+                for &item in &items {
+                    if !item.is_empty() {
+                        history.commands.push(item.to_string());
                     }
-                },
-                Err(err) => {
-
                 }
             }
-            
+            Err(err) => {
+                eprintln!("{}", err);
+            }
         },
-        Err(err) => {
-
+        Err(ref err) => {
+            eprintln!("{}", err);
         }
     }
     loop {
@@ -51,6 +48,25 @@ fn main() {
                     history.commands.push(buf.clone());
                     if buf.trim().starts_with("history") {
                         history.history(&buf);
+                    } else if buf.trim() == "exit" {
+                        match histfile {
+                            Ok(ref s) => {
+                                match OpenOptions::new().write(true).create(true).open(s) {
+                                    Ok(mut file) => {
+                                        file.write_all(history.commands.join("\n").as_bytes())
+                                            .unwrap();
+                                        file.write("\n".as_bytes()).unwrap();
+                                    }
+                                    Err(err) => {
+                                        eprintln!("{}", err);
+                                    }
+                                }
+                            }
+                            Err(ref err) => {
+                                eprintln!("{}", err);
+                            }
+                        }
+                        exceute_command(command);
                     } else {
                         exceute_command(command);
                     }
