@@ -1,8 +1,8 @@
 use rustyline::{config::Configurer, history::DefaultHistory, CompletionType, Editor};
 use shelllib::*;
+use std::fs::File;
 #[allow(unused_imports)]
 use std::io::{self, Write};
-use std::{fs::File};
 use std::{fs::OpenOptions, io::Read};
 
 mod autocompletion;
@@ -36,9 +36,7 @@ fn main() {
                 eprintln!("{}", err);
             }
         },
-        Err(ref err) => {
-            eprintln!("{}", err);
-        }
+        Err(_) => {}
     }
     loop {
         let line = r1.readline("$ ");
@@ -62,9 +60,7 @@ fn main() {
                                     }
                                 }
                             }
-                            Err(ref err) => {
-                                eprintln!("{}", err);
-                            }
+                            Err(_) => {}
                         }
                         exceute_command(command);
                     } else {
