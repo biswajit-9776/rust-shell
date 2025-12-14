@@ -49,7 +49,7 @@ fn main() {
                     } else if buf.trim() == "exit" {
                         match histfile {
                             Ok(ref s) => {
-                                match OpenOptions::new().write(true).create(true).open(s) {
+                                match OpenOptions::new().append(true).write(true).create(true).open(s) {
                                     Ok(mut file) => {
                                         file.write_all(history.commands.join("\n").as_bytes())
                                             .unwrap();
