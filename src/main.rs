@@ -54,6 +54,7 @@ fn main() {
                                         file.write_all(history.commands.join("\n").as_bytes())
                                             .unwrap();
                                         file.write("\n".as_bytes()).unwrap();
+                                        history.commands.clear();
                                     }
                                     Err(err) => {
                                         eprintln!("{}", err);
