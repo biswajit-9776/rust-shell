@@ -49,12 +49,27 @@ fn main() {
                     } else if buf.trim() == "exit" {
                         match histfile {
                             Ok(ref s) => {
-                                match OpenOptions::new().append(true).write(true).create(true).open(s) {
+                                match OpenOptions::new()
+                                    .read(true)
+                                    .append(true)
+                                    .write(true)
+                                    .create(true)
+                                    .open(s)
+                                {
                                     Ok(mut file) => {
-                                        file.write_all(history.commands.join("\n").as_bytes())
-                                            .unwrap();
-                                        file.write("\n".as_bytes()).unwrap();
-                                        history.commands.clear();
+                                        let mut buffer = vec![];
+                                        file.read_to_end(&mut buffer)
+                                            .expect("Cannot read from input file");
+                                        let s = String::from_utf8(buffer).unwrap();
+                                        let items: Vec<&str> = s.split("\n").collect();
+                                        let mut contents = vec![];
+                                        for (i, item) in history.commands.iter().enumerate() {
+                                            if i >= items.len() - 1 {
+                                                contents.push(item.clone());
+                                            }
+                                        }
+                                        file.write_all(contents.join("\n").as_bytes()).unwrap();
+                                        file.write_all("\n".as_bytes()).unwrap();
                                     }
                                     Err(err) => {
                                         eprintln!("{}", err);
